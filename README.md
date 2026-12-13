@@ -2,9 +2,32 @@
 
 **Version 0.6.6.6 · The 666 Edition**
 
+[![Download Windows x64 ZIP](https://img.shields.io/badge/Download-Windows%20x64%20ZIP-1769A8?style=for-the-badge)](https://github.com/dazecke/trcc-mini/releases/tag/untagged-df220a5033cf7c98641b)
+
+The button opens the private release draft. Sign in to GitHub with access to this repository and select the ZIP under **Assets**.
+
 TRCC Mini is a lightweight Windows utility for the LCD on the **Thermalright Peerless Assassin 120 Vision MAX**. It plays images, GIFs, and short videos with customizable overlays and keeps background work to a minimum.
 
 The entire project was developed with **OpenAI Codex**, under human direction and with hands-on testing. The engineering approach takes inspiration from John Carmack’s philosophy of eliminating unnecessary work. TRCC Mini prepares media at import, reuses compressed image data during playback, and updates only the JPEG regions affected by a changing overlay.
+
+## Quick installation
+
+1. Download `TRCC-Mini-0.6.6.6-win-x64.zip` from the release draft.
+2. Extract the ZIP and keep the extracted files together.
+3. Exit the original Thermalright TRCC software completely, including its tray process.
+4. Run `TRCC-Mini.exe`.
+
+## Screenshots
+
+The actual 0.6.6.6 application is shown with the built-in Poster profile.
+
+**Media tab** · Image adjustment, brightness, and starter profiles.
+
+![TRCC Mini media tab showing the Poster profile, image settings, and profile cards](docs/screenshots/media-tab.png)
+
+**Overlay editor** · The clock is selected in the LCD preview and the element list.
+
+![TRCC Mini overlay editor with a selected clock and typography controls](docs/screenshots/overlay-editor.png)
 
 ## Features
 
@@ -17,14 +40,8 @@ The entire project was developed with **OpenAI Codex**, under human direction an
 ## Hardware and requirements
 
 - **Windows 11 x64** with .NET Framework 4.8 or later compatible in-place runtime.
-- **Thermalright Peerless Assassin 120 Vision MAX** LCD with USB ID `87AD:70DB`, device revision `0407`, and the matching WinUSB interface. Other displays may share the USB ID. The tested device uses a 480 × 854 portrait layout.
+- The only supported LCD is the **Thermalright Peerless Assassin 120 Vision MAX** with USB ID `87AD:70DB`, device revision `0407`, and the matching WinUSB interface. The display uses a 480 × 854 portrait layout.
 - A compatible NVIDIA driver is required for NVML readings. Available sensors and optional board readings depend on the hardware and driver.
-
-## Installation
-
-1. Extract `TRCC-Mini-0.6.6.6-win-x64.zip` to a folder you can keep. Leave `TRCC-Mini.exe.config` and `TRCC-Mini.Native/` alongside the executable.
-2. Exit Thermalright’s control software completely so TRCC Mini can open the display over WinUSB.
-3. Run `TRCC-Mini.exe`. Select media in the **Medien** tab and edit the layout in **Overlays**. The tray icon reopens the settings and provides start, stop, and exit commands.
 
 The application runs with the current user’s privileges. Administrator approval is required only for installing or removing the optional system-wide autostart entry or the optional Gigabyte sensor service. Neither is required for normal LCD operation.
 
