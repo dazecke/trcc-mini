@@ -1,0 +1,17 @@
+* text=auto
+*.cs text eol=lf
+*.cpp text eol=lf
+*.ps1 text eol=lf
+*.manifest text eol=lf
+*.config text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.jpg binary
+*.png binary
+*.ico binary
+*.dll binary
+
+# Preserve upstream license files exactly as supplied.
+/TRCC-Mini.Native/LICENSE.md -text
+/TRCC-Mini.Native/README.ijg -text
+/licenses/*.txt -text

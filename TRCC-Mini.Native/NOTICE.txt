@@ -1,0 +1,2 @@
+This software is based in part on the work of the Independent JPEG Group.
+See LICENSE.md and README.ijg for the libjpeg-turbo and IJG license terms.
