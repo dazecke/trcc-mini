@@ -2,9 +2,9 @@
 
 **Version 0.6.6.6 · The 666 Edition**
 
-[![Download Windows x64 ZIP](https://img.shields.io/badge/Download-Windows%20x64%20ZIP-1769A8?style=for-the-badge)](https://github.com/dazecke/trcc-mini/releases)
+[![Download Windows x64 ZIP](https://img.shields.io/badge/Download-Windows%20x64%20ZIP-1769A8?style=for-the-badge)](https://github.com/dazecke/trcc-mini/releases/download/v0.6.6.6/TRCC-Mini-0.6.6.6-win-x64.zip)
 
-The button opens the repository’s Releases page. Sign in with an account that can view draft releases, open **TRCC Mini v0.6.6.6 – The 666 Edition**, and select the ZIP under **Assets**.
+[Release notes and files](https://github.com/dazecke/trcc-mini/releases/tag/v0.6.6.6) · [SHA-256 checksum](https://github.com/dazecke/trcc-mini/releases/download/v0.6.6.6/SHA256SUMS.txt)
 
 TRCC Mini is a lightweight Windows utility for the LCD on the **Thermalright Peerless Assassin 120 Vision MAX**. It plays images, GIFs, and short videos with customizable overlays and keeps background work to a minimum.
 
@@ -12,7 +12,7 @@ The entire project was developed with **OpenAI Codex**, under human direction an
 
 ## Quick installation
 
-1. Download `TRCC-Mini-0.6.6.6-win-x64.zip` from the release draft.
+1. Download `TRCC-Mini-0.6.6.6-win-x64.zip` using the button above.
 2. Extract the ZIP and keep the extracted files together.
 3. Exit the original Thermalright TRCC software completely, including its tray process.
 4. Run `TRCC-Mini.exe`.
