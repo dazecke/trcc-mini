@@ -1,6 +1,6 @@
 # Naming and trademark review
 
-The project is named **TRCC Mini** and the repository is **trcc-mini**. The previous 0.6.6.6 release used **The 666 Edition** as its title. This review records the evidence and the remaining questions. It does not establish clearance or permission in any jurisdiction.
+The project is named **TRCC Mini** and the repository is **trcc-mini**. Version 0.6.6.6 uses **The 666 Edition** as its release title. This review records the evidence and the remaining questions. It does not establish clearance or permission in any jurisdiction.
 
 | Name | Finding and publication risk |
 | --- | --- |

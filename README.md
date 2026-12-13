@@ -1,10 +1,10 @@
 # TRCC Mini
 
-**Version 0.6.7**
+**Version 0.6.6.6 · The 666 Edition**
 
 [![Download Windows x64 ZIP](https://img.shields.io/badge/Download-Windows%20x64%20ZIP-1769A8?style=for-the-badge)](https://github.com/dazecke/trcc-mini/releases)
 
-The button opens the repository’s Releases page. Sign in with an account that can view draft releases, open **TRCC Mini v0.6.7**, and select the ZIP under **Assets**.
+The button opens the repository’s Releases page. Sign in with an account that can view draft releases, open **TRCC Mini v0.6.6.6 – The 666 Edition**, and select the ZIP under **Assets**.
 
 TRCC Mini is a lightweight Windows utility for the LCD on the **Thermalright Peerless Assassin 120 Vision MAX**. It plays images, GIFs, and short videos with customizable overlays and keeps background work to a minimum.
 
@@ -12,7 +12,7 @@ The entire project was developed with **OpenAI Codex**, under human direction an
 
 ## Quick installation
 
-1. Download `TRCC-Mini-0.6.7-win-x64.zip` from the release draft.
+1. Download `TRCC-Mini-0.6.6.6-win-x64.zip` from the release draft.
 2. Extract the ZIP and keep the extracted files together.
 3. Exit the original Thermalright TRCC software completely, including its tray process.
 4. Run `TRCC-Mini.exe`.
@@ -21,7 +21,7 @@ TRCC Mini uses German when Windows’ display language is German and English oth
 
 ## Screenshots
 
-The actual 0.6.7 application is shown with the built-in Poster profile. German screenshots are also available for the [Media tab](docs/screenshots/media-tab-de.png) and the [Overlay editor](docs/screenshots/overlay-editor-de.png).
+The localized 0.6.6.6 application is shown with the built-in Poster profile. German screenshots are also available for the [Media tab](docs/screenshots/media-tab-de.png) and the [Overlay editor](docs/screenshots/overlay-editor-de.png).
 
 **Media tab** · Image adjustment, brightness, and starter profiles.
 
@@ -50,7 +50,7 @@ The application runs with the current user’s privileges. Administrator approva
 To check the downloaded ZIP, compare the output below with the accompanying `SHA256SUMS.txt`.
 
 ```powershell
-Get-FileHash .\TRCC-Mini-0.6.7-win-x64.zip -Algorithm SHA256
+Get-FileHash .\TRCC-Mini-0.6.6.6-win-x64.zip -Algorithm SHA256
 ```
 
 ## Performance and limits
@@ -79,7 +79,7 @@ Use Windows 11 x64, PowerShell, and [.NET SDK 10.0.116 x64](https://dotnet.micro
 
 Setup downloads the pinned .NET Framework reference assemblies and LLVM-MinGW into `.build/` and checks each archive’s SHA-256. The build then runs offline, verifies the bundled TurboJPEG DLL, and builds the x64 application and its embedded native sensor service. To use an existing copy of the same LLVM-MinGW release, run `setup-build.ps1 -ReferenceOnly` and provide its `clang++.exe` via `build.ps1 -NativeCompiler`. Use `-OutputPath` to select an alternate EXE path.
 
-The 0.6.7 Windows x64 executable has SHA-256 `0DEDEFD79A7015F7DD7DEDA92E77798697D7B255C1C56E6CEA633FD8100EC9E6`.
+The 0.6.6.6 Windows x64 executable has SHA-256 `005EE6754C3AF7B1FB2EF81F0E646A9D666A0E16D9BC70B9D3425CCF9D88CE11`.
 
 ## License and acknowledgments
 

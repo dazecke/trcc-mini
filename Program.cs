@@ -6,8 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("0.6.7.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.6.7.0")]
+[assembly: System.Reflection.AssemblyVersion("0.6.6.6")]
+[assembly: System.Reflection.AssemblyFileVersion("0.6.6.6")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 internal sealed partial class MiniWindow : Form
