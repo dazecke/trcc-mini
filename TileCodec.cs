@@ -204,5 +204,5 @@ internal sealed unsafe class TileCodec
         }
     }
 
-    private static InvalidDataException InvalidTile() { return new InvalidDataException("Ungültige BGR-Kacheldaten."); }
+    private static InvalidDataException InvalidTile() { return new InvalidDataException(L.InvalidBGRTileData); }
 }

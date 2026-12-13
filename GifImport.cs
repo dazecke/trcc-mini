@@ -19,7 +19,7 @@ internal static class GifImport
         {
             if (error is OperationCanceledException || error is InvalidDataException)
                 throw;
-            throw new InvalidDataException("Das GIF konnte nicht dekodiert werden.", error);
+            throw new InvalidDataException(L.CouldNotDecodeTheGIF, error);
         }
     }
 
@@ -28,13 +28,13 @@ internal static class GifImport
     {
         Stream file = input.BaseStream;
         if (file.Length > PreparedMedia.MaxGifBytes)
-            throw new InvalidDataException(String.Format("Das GIF überschreitet {0} MiB.", PreparedMedia.MaxGifBytes / 1048576));
+            throw new InvalidDataException(String.Format(L.TheGIFExceedsMiB, PreparedMedia.MaxGifBytes / 1048576));
         string version = Encoding.ASCII.GetString(input.ReadBytes(6));
         if (version != "GIF89a" && version != "GIF87a")
-            throw new InvalidDataException("Ungültige GIF-Kennung.");
+            throw new InvalidDataException(L.InvalidGIFSignature);
         int width = input.ReadUInt16(), height = input.ReadUInt16();
         if (width == 0 || height == 0 || (long)width * height > PreparedMedia.MaxCanvasPixels)
-            throw new InvalidDataException(String.Format("Die GIF-Bildfläche ist ungültig oder überschreitet {0:N0} Pixel.", PreparedMedia.MaxCanvasPixels));
+            throw new InvalidDataException(String.Format(L.TheGIFCanvasIsInvalidOrExceeds, PreparedMedia.MaxCanvasPixels));
         byte flags = input.ReadByte();
         int backgroundIndex = input.ReadByte();
         input.ReadByte(); // Pixel aspect ratio, usually unspecified.
@@ -62,7 +62,7 @@ internal static class GifImport
             var frame=encoded.Frame;
             if(frame.SameAs(previousFrame))return;
             if(bytes+frame.Bytes>PreparedMedia.MaxPreparedBytes)
-                throw new InvalidDataException(String.Format("Die aufbereitete Animation überschreitet {0} MiB.",PreparedMedia.MaxPreparedBytes/1048576));
+                throw new InvalidDataException(String.Format(L.ThePreparedAnimationExceedsMiB,PreparedMedia.MaxPreparedBytes/1048576));
             if(previousFrame!=null)finishFrame(previousFrame,encoded.Start);
             bytes+=frame.Bytes;
             preparedCount++;
@@ -89,37 +89,37 @@ internal static class GifImport
                     int label = input.ReadByte();
                     if (label == 0xF9)
                     {
-                        if (input.ReadByte() != 4) throw new InvalidDataException("Ungültige GIF-Frame-Steuerdaten.");
+                        if (input.ReadByte() != 4) throw new InvalidDataException(L.InvalidGIFFrameControlData);
                         int control = input.ReadByte();
                         disposal = (control >> 2) & 7;
                         delay = input.ReadUInt16() * 10;
                         int index = input.ReadByte();
                         transparent = (control & 1) == 0 ? -1 : index;
-                        if (input.ReadByte() != 0) throw new InvalidDataException("Ungültige GIF-Frame-Steuerdaten.");
+                        if (input.ReadByte() != 0) throw new InvalidDataException(L.InvalidGIFFrameControlData);
                     }
                     else
                     {
-                        if (label == 0x01) throw new InvalidDataException("GIF-Textblöcke werden nicht unterstützt.");
+                        if (label == 0x01) throw new InvalidDataException(L.GIFTextBlocksAreNotSupported);
                         SkipBlocks(input);
                     }
                     continue;
                 }
-                if (marker != 0x2C) throw new InvalidDataException("Ungültiger GIF-Bildblock.");
+                if (marker != 0x2C) throw new InvalidDataException(L.InvalidGIFImageBlock);
                 if (++count > PreparedMedia.MaxFrames)
-                    throw new InvalidDataException(String.Format("Das GIF enthält mehr als {0:N0} Bilder.", PreparedMedia.MaxFrames));
+                    throw new InvalidDataException(String.Format(L.TheGIFContainsMoreThanN0Frames, PreparedMedia.MaxFrames));
                 int x = input.ReadUInt16(), y = input.ReadUInt16();
                 int w = input.ReadUInt16(), h = input.ReadUInt16();
                 byte imageFlags = input.ReadByte();
                 if (w == 0 || h == 0 || x + w > width || y + h > height)
-                    throw new InvalidDataException("Ein GIF-Bild liegt außerhalb der Bildfläche.");
+                    throw new InvalidDataException(L.AGIFFrameExtendsBeyondTheCanvas);
                 byte[] local = ReadPalette(input, imageFlags);
                 byte[] palette = local ?? global;
                 if (palette == null || transparent >= palette.Length / 3)
-                    throw new InvalidDataException("Ungültige GIF-Farbtabelle.");
+                    throw new InvalidDataException(L.InvalidGIFColorTable);
 
                 int codeSize = input.ReadByte();
                 if (codeSize < 2 || codeSize > 8)
-                    throw new InvalidDataException("Ungültige GIF-Kompression.");
+                    throw new InvalidDataException(L.InvalidGIFCompression);
                 BuildRaster(writer,buffer,input,codeSize,(ushort)w,(ushort)h,
                     (byte)((local == null ? flags : imageFlags) & 7), (byte)(imageFlags & 0x40), palette, transparent);
 
@@ -160,7 +160,7 @@ internal static class GifImport
             }
             if(jobs!=null)jobs.Flush();
         }
-        if (previousFrame == null) throw new InvalidDataException("Das GIF enthält keine Bilder.");
+        if (previousFrame == null) throw new InvalidDataException(L.TheGIFContainsNoFrames);
         finishFrame(previousFrame, duration);
         return new PreparedMedia(true, frames == null ? null : frames.ToArray(), ends == null ? null : ends.ToArray(),
             preparedCount, bytes, count, duration: duration);

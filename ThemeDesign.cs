@@ -17,12 +17,12 @@ internal sealed class ThemeAsset
     {
         using (var file = File.OpenRead(path))
         {
-            if (file.Length > 8 * 1024 * 1024) throw new InvalidDataException("Grafikdatei überschreitet 8 MiB.");
+            if (file.Length > 8 * 1024 * 1024) throw new InvalidDataException(L.TheGraphicFileExceedsMiB);
             using (var input = Image.FromStream(file, false, true))
             {
                 if ((!input.RawFormat.Equals(ImageFormat.Png) && !input.RawFormat.Equals(ImageFormat.Jpeg)) ||
                     (long)input.Width * input.Height > 16000000)
-                    throw new InvalidDataException("Eine statische PNG- oder JPEG-Grafik mit höchstens 16 Millionen Pixeln auswählen.");
+                    throw new InvalidDataException(L.ChooseAStaticPNGOrJPEGGraphic);
                 double scale = Math.Min(1, Math.Min(480.0 / input.Width, 854.0 / input.Height));
                 int width = Math.Max(1, (int)Math.Round(input.Width * scale)), height = Math.Max(1, (int)Math.Round(input.Height * scale));
                 using (var bmp = new Bitmap(width, height, PixelFormat.Format32bppPArgb))
@@ -35,7 +35,7 @@ internal sealed class ThemeAsset
                         g.DrawImage(input, new Rectangle(0,0,width,height), 0,0,input.Width,input.Height,GraphicsUnit.Pixel);
                     }
                     bmp.Save(encoded,ImageFormat.Png);
-                    if (encoded.Length > ThemeDesign.AssetLimit) throw new InvalidDataException("Aufbereitete Grafik überschreitet 2 MiB.");
+                    if (encoded.Length > ThemeDesign.AssetLimit) throw new InvalidDataException(L.TheProcessedGraphicExceedsMiB);
                     return new ThemeAsset(encoded.ToArray(),width,height);
                 }
             }
@@ -90,11 +90,11 @@ internal sealed class ThemeDesign
 {
     internal const int MaxElements = 32, AssetLimit = 2 * 1024 * 1024, AssetBudget = 4 * 1024 * 1024;
     internal const int MinCoordinate=short.MinValue, MaxCoordinate=short.MaxValue, MaxExtent=4096;
-    internal static readonly string[] Kinds = {"Uhrzeit","Datum","Sensorwert","Text","Symbol","Grafik","Rechteck","Ellipse","Linie"};
+    internal static readonly string[] Kinds = {L.Clock411,L.Date,L.SensorReading,"Text",L.Icon,L.Graphic,L.Rectangle,L.Ellipse,L.Line};
     internal const int SourceCount=GpuPerformanceReading.FirstSource+GpuPerformanceReading.Count;
     private static readonly int[] SourceFlags = {OverlayControl.CpuLoad,OverlayControl.CpuTemperature,OverlayControl.GpuLoad,OverlayControl.GpuTemperature};
-    internal static readonly string[] Icons = {"Ohne Symbol","CPU (Chip)","GPU (Grafikkarte)","Thermometer",
-        "Auslastung (Balken)","Lüfter","Arbeitsspeicher","Uhr","Kalender","Blitz","Leistung (Messgerät)"};
+    internal static readonly string[] Icons = {L.NoIcon,"CPU (Chip)",L.GPUGraphicsCard,"Thermometer",
+        L.UtilizationBar,L.Fan,L.PhysicalMemory,L.Clock,L.Calendar,L.Lightning,L.PowerGauge};
     internal static readonly string[] Times = {"HH:mm","H:mm","HH:mm:ss","H:mm:ss","h:mm tt","hh:mm tt"};
     internal static readonly string[] Dates = {"dd.MM.yyyy","dd.MM.yy","dd.MM.","d. MMMM","d. MMMM yyyy","ddd, dd.MM.",
         "ddd, dd.MM.yyyy","dddd, d. MMMM","dddd, d. MMMM yyyy","dddd","ddd","yyyy-MM-dd"};
@@ -123,7 +123,7 @@ internal sealed class ThemeDesign
         foreach (ThemeElement e in values)
         {
             Validate(e);
-            if (list.Count == MaxElements || !ids.Add(e.Id)) throw new InvalidDataException("Höchstens 32 Elemente mit eindeutigen IDs sind möglich.");
+            if (list.Count == MaxElements || !ids.Add(e.Id)) throw new InvalidDataException(L.UpToElementsWithUniqueIDsAre);
             if (e.Asset != null && assets.Add(e.Asset)) AssetBytes += e.Asset.Data.Length;
             list.Add(e.Copy());
             bool paints=e.Paints && (editor || legacy || ThemeScene.MayAppear(e));
@@ -139,7 +139,7 @@ internal sealed class ThemeDesign
             if (e.Kind == ElementKind.Clock) { HasClock = true; Seconds |= e.Format == 2 || e.Format == 3; }
             if (e.Kind == ElementKind.Date) HasDate = true;
         }
-        if (AssetBytes > AssetBudget) throw new InvalidDataException("Grafiken überschreiten insgesamt 4 MiB.");
+        if (AssetBytes > AssetBudget) throw new InvalidDataException(L.TheGraphicsExceedMiBInTotal);
         Elements = list.ToArray();
         OnScreen = visible.ToArray();
     }
@@ -248,7 +248,7 @@ internal sealed class ThemeDesign
             e.Format<0 || e.Format >= (e.Kind==ElementKind.Clock?Times.Length:Dates.Length) ||
             e.Stroke<0 || e.Stroke>24 || e.Blur>8 || e.Spread>6 || Math.Abs((int)e.ShadowX)>24 || Math.Abs((int)e.ShadowY)>24 ||
             e.Icon<0 || e.Icon>=Icons.Length || e.IconSize<8 || e.IconSize>112 || e.IconGap<0 || e.IconGap>40)
-            throw new InvalidDataException("Ungültige Elementparameter.");
+            throw new InvalidDataException(L.InvalidElementParameters);
     }
 
     internal bool NeedsExtendedGeometry
@@ -295,19 +295,19 @@ internal sealed class ThemeDesign
     {
         bool legacy=r.ReadBoolean();
         int count=r.ReadByte(), used=0;
-        if(count>MaxElements) throw new InvalidDataException("Zu viele Grafiken.");
+        if(count>MaxElements) throw new InvalidDataException(L.TooManyGraphics);
         var assets=new ThemeAsset[count];
         for(int i=0;i<count;i++)
         {
             int w=r.ReadUInt16(),h=r.ReadUInt16(),length=r.ReadInt32();
-            if(w<1||w>480||h<1||h>854||length<1||length>AssetLimit||length>AssetBudget-used) throw new InvalidDataException("Ungültige Grafik.");
+            if(w<1||w>480||h<1||h>854||length<1||length>AssetLimit||length>AssetBudget-used) throw new InvalidDataException(L.InvalidGraphic);
             var bytes=r.ReadBytes(length);
             if(bytes.Length!=length) throw new EndOfStreamException();
             assets[i]=new ThemeAsset(bytes,w,h);
             used+=length;
         }
         count=r.ReadByte();
-        if(count>MaxElements) throw new InvalidDataException("Zu viele Elemente.");
+        if(count>MaxElements) throw new InvalidDataException(L.TooManyElements);
         var elements=new ThemeElement[count];
         for(int i=0;i<count;i++)
         {
@@ -319,14 +319,14 @@ internal sealed class ThemeDesign
             e.X=extended?(int)r.ReadInt16():r.ReadUInt16(); e.Y=extended?(int)r.ReadInt16():r.ReadUInt16();
             e.Width=r.ReadUInt16(); e.Height=r.ReadUInt16(); e.Angle=r.ReadInt16();
             if(!extended && (e.X>=480 || e.Y>=854 || e.Width>480 || e.Height>854))
-                throw new InvalidDataException("Ungültige Geometrie im älteren Profilformat.");
+                throw new InvalidDataException(L.InvalidGeometryInTheOlderProfileFormat);
             e.Size=r.ReadByte(); e.Source=r.ReadByte(); e.Format=r.ReadByte(); e.Opacity=r.ReadByte(); e.Blur=r.ReadByte();
             e.Spread=r.ReadByte(); e.Stroke=r.ReadByte(); e.Align=r.ReadByte(); e.Icon=r.ReadByte(); e.IconSize=r.ReadByte(); e.IconGap=r.ReadByte();
             e.ShadowX=r.ReadSByte(); e.ShadowY=r.ReadSByte();
             e.Fill=Color.FromArgb(r.ReadInt32()); e.Outline=Color.FromArgb(r.ReadInt32());
             e.Shadow=Color.FromArgb(r.ReadInt32()); e.IconColor=Color.FromArgb(r.ReadInt32());
             int index=r.ReadSByte();
-            if(index < -1 || index>=assets.Length) throw new InvalidDataException("Ungültige Grafikreferenz.");
+            if(index < -1 || index>=assets.Length) throw new InvalidDataException(L.InvalidGraphicReference);
             if(index>=0) e.Asset=assets[index];
             if(targets && e.Kind==ElementKind.Sensor && WindowsReading.Family(e.Source)!=0)e.Target=r.ReadString();
             elements[i]=e;

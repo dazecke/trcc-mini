@@ -529,7 +529,7 @@ internal sealed class DirtyJpeg : IDisposable
             int start = ScanStart(codec.Jpeg, end, 0);
             int length = end - start - 2;
             if (length <= 0 || codec.Jpeg[end - 2] != 0xff || codec.Jpeg[end - 1] != 0xd9)
-                throw new JpegPipelineException("Ungültiger JPEG-Teilabschnitt.");
+                throw new JpegPipelineException(L.InvalidJPEGInterval);
             var encoded = new JpegSlice(codec.Jpeg, start, length);
             // The same bytes can occur even for a tile marked dirty (for
             // example when a glyph only changed in a neighbouring tile).
@@ -591,13 +591,13 @@ internal sealed class DirtyJpeg : IDisposable
             DropBgr(bytes-(budget-CacheBytes));
         }
         if (bytes > budget - CacheBytes)
-            throw new InvalidOperationException("Das Bild passt mit Overlay nicht in das 96-MiB-Arbeitsbudget.");
+            throw new InvalidOperationException(L.TheImageAndOverlaysExceedTheMiB);
     }
 
     private static int ScanStart(byte[] bytes, int length, int interval)
     {
         if (length < 4 || bytes[0] != 0xff || bytes[1] != 0xd8)
-            throw new JpegPipelineException("JPEG-Startmarke fehlt.");
+            throw new JpegPipelineException(L.TheJPEGStartMarkerIsMissing);
         int offset = 2, restart = 0;
         bool baseline = false;
         while (offset + 4 <= length && bytes[offset] == 0xff)
@@ -610,7 +610,7 @@ internal sealed class DirtyJpeg : IDisposable
             offset += 2 + size;
             if (marker == 0xda && baseline && restart == interval) return offset;
         }
-        throw new JpegPipelineException("JPEG-Header entspricht nicht dem Baseline-Restart-Format.");
+        throw new JpegPipelineException(L.TheJPEGHeaderDoesNotMatchThe);
     }
 
     internal static void Split(byte[] bytes, int length, int[] starts)
@@ -622,15 +622,15 @@ internal sealed class DirtyJpeg : IDisposable
             do
             {
                 cursor = Array.IndexOf(bytes, (byte)0xff, cursor, length - cursor);
-                if (cursor < 0 || cursor >= length - 1) throw new JpegPipelineException("JPEG-Restart-Marker fehlt.");
+                if (cursor < 0 || cursor >= length - 1) throw new JpegPipelineException(L.AJPEGRestartMarkerIsMissing);
                 marker = bytes[cursor + 1];
                 cursor += 2;
             } while (marker == 0);
             if (marker != (i == Tiles ? 0xd9 : 0xd0 + (i - 1) % 8))
-                throw new JpegPipelineException("Falsche JPEG-Restart-Reihenfolge.");
+                throw new JpegPipelineException(L.IncorrectJPEGRestartMarkerOrder);
             starts[i] = cursor;
         }
-        if (cursor != length) throw new JpegPipelineException("Unerwartete Daten nach JPEG-EOI.");
+        if (cursor != length) throw new JpegPipelineException(L.UnexpectedDataAfterJPEGEOI);
     }
 
     public void Dispose()

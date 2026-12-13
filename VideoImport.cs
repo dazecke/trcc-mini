@@ -6,7 +6,7 @@ using System.Threading;
 internal sealed class VideoBudgetException : IOException
 {
     internal readonly int RetryQuality;
-    internal VideoBudgetException(int retryQuality=0) : base("Das Video überschreitet das Bildspeicherbudget.")
+    internal VideoBudgetException(int retryQuality=0) : base(L.TheVideoExceedsTheMemoryBudget)
     { RetryQuality=retryQuality; }
 }
 
@@ -35,8 +35,8 @@ internal static class VideoImport
     {
         if(fps!=5 && fps!=10 && fps!=15 && fps!=20 && fps!=24 && fps!=30)
             throw new ArgumentOutOfRangeException("fps");
-        if(fileLength>MaxFileBytes)throw new InvalidDataException("Die MP4-Datei überschreitet 100 MB.");
-        if(converter==null)throw new InvalidOperationException("Der JPEG-Encoder für den Videoimport fehlt.");
+        if(fileLength>MaxFileBytes)throw new InvalidDataException(L.TheMP4FileExceedsMB);
+        if(converter==null)throw new InvalidOperationException(L.TheJPEGEncoderForImportingVideoIs);
         stop.ThrowIfCancellationRequested();
         try
         {
@@ -49,10 +49,10 @@ internal static class VideoImport
             }
             finally { CoUninitialize(); }
         }
-        catch(DllNotFoundException error) { throw new InvalidDataException("Windows Media Foundation ist nicht verfügbar.",error); }
+        catch(DllNotFoundException error) { throw new InvalidDataException(L.WindowsMediaFoundationIsUnavailable,error); }
         catch(COMException error)
         {
-            throw new InvalidDataException(String.Format("Windows konnte das MP4-Video nicht dekodieren (0x{0:X8}).",error.ErrorCode),error);
+            throw new InvalidDataException(String.Format(L.WindowsCouldNotDecodeTheMP4Video,error.ErrorCode),error);
         }
     }
 
@@ -70,14 +70,14 @@ internal static class VideoImport
             long duration=ReadDuration(reader);
             Check(Method<NativeType>(reader,5)(reader,Video,0,out native));
             var codec=GetGuid(native,Subtype);
-            if(codec!=H264 && codec!=Hevc)throw new InvalidDataException("MP4 benötigt eine Videospur mit H.264 oder HEVC.");
+            if(codec!=H264 && codec!=Hevc)throw new InvalidDataException(L.MP4RequiresAnHOrHEVCVideo);
             Dimensions(native);
             Check(MFCreateMediaType(out type));
             SetGuid(type,MajorType,VideoType);
             SetGuid(type,Subtype,Rgb32);
             int result=Method<SetType>(reader,7)(reader,Video,IntPtr.Zero,type);
             if(result<0 && codec==Hevc)
-                throw new InvalidDataException(String.Format("Windows konnte keinen passenden HEVC-Decoder mit RGB-Ausgabe öffnen (0x{0:X8}).",result));
+                throw new InvalidDataException(String.Format(L.WindowsCouldNotOpenACompatibleHEVC,result));
             Check(result);
             var levels=CanonicalJpeg.BrightnessTable(brightness);
             if(quality==0)quality=ChooseQuality(reader,native,duration,fps,crop,levels,converter,overlay,stop);
@@ -269,16 +269,16 @@ internal static class VideoImport
                         long timestamp;
                         Check(read(reader,Video,0,out stream,out flags,out timestamp,out sample));
                         stop.ThrowIfCancellationRequested();
-                        if((flags&ReaderError)!=0)throw new InvalidDataException("Die MP4-Videospur ist beschädigt.");
+                        if((flags&ReaderError)!=0)throw new InvalidDataException(L.TheMP4VideoTrackIsDamaged);
                         if((flags&FormatChanged)!=0 && !ReadLayout(reader).Equals(layout))
-                            throw new InvalidDataException("Wechselnde Videoauflösungen werden beim MP4-Import nicht unterstützt.");
+                            throw new InvalidDataException(L.ChangingVideoResolutionsAreNotSupportedDuring);
                         if(sample!=IntPtr.Zero)
                         {
-                            if(++seen>UInt16.MaxValue)throw new InvalidDataException("Die MP4-Datei enthält zu viele Einzelbilder.");
+                            if(++seen>UInt16.MaxValue)throw new InvalidDataException(L.TheMP4FileContainsTooManyFrames);
                             if(pending==IntPtr.Zero)origin=timestamp;
                             long next=checked(timestamp-origin);
                             if(next<start || next>MaxMilliseconds*10000L)
-                                throw new InvalidDataException("Die MP4-Zeitmarken sind ungültig oder überschreiten 31 Sekunden.");
+                                throw new InvalidDataException(L.TheMP4TimestampsAreInvalidOrExceed);
                             if(pending!=IntPtr.Zero && next>start)
                             {
                                 long boundary=Math.Min(next,duration);
@@ -299,14 +299,14 @@ internal static class VideoImport
                     }
                     finally { Release(sample); }
                 }
-                if(pending==IntPtr.Zero)throw new InvalidDataException("Die MP4-Datei enthält keine lesbaren Videobilder.");
+                if(pending==IntPtr.Zero)throw new InvalidDataException(L.TheMP4FileContainsNoReadableVideo);
                 long sampleDuration;
                 if(Method<GetLong>(pending,37)(pending,out sampleDuration)<0 || sampleDuration<=0)sampleDuration=lastDelta;
                 long endTime=sampleDuration>0?Math.Min(duration,start+Math.Min(sampleDuration,duration)):duration;
                 saveBefore(endTime);
                 jobs.Flush();
                 int endMs=(int)((endTime+5000)/10000);
-                if(previous==null || endMs<=0)throw new InvalidDataException("Die MP4-Videospur hat keine gültige Dauer.");
+                if(previous==null || endMs<=0)throw new InvalidDataException(L.TheMP4VideoTrackHasNoValid);
                 write(previous,endMs);
                 return new PreparedMedia(true,null,null,count,cost.Bytes,seen,duration:endMs);
             }
@@ -386,7 +386,7 @@ internal static class VideoImport
         long offset=top.ToInt64()-storage.ToInt64(), last=offset+pitch*(long)(layout.Height-1);
         if(storage==IntPtr.Zero || Math.Abs((long)pitch)<layout.Width*4 || (pitch&3)!=0 ||
             Math.Min(offset,last)<0 || Math.Max(offset,last)>length-layout.Width*4L)
-            throw new InvalidDataException("Unvollständiges Videobild.");
+            throw new InvalidDataException(L.IncompleteVideoFrame);
         raster.Draw(top,pitch,layout.Width,layout.Height,crop,layout.Aspect);
     }
 
@@ -404,7 +404,7 @@ internal static class VideoImport
         Check(Method<GetInt64>(type,8)(type,ref key,out size));
         int width=(int)(size>>32),height=(int)size;
         if(Math.Max(width,height)>4096 || Math.Min(width,height)>2160 || width<=0 || height<=0)
-            throw new InvalidDataException("Die MP4-Auflösung überschreitet 4K (4.096 × 2.160 bzw. Hochformat).");
+            throw new InvalidDataException(L.TheMP4ResolutionExceedsKOrIts);
         return new Layout {Width=width,Height=height};
     }
 
@@ -414,13 +414,13 @@ internal static class VideoImport
         try
         {
             Check(Method<CurrentType>(reader,6)(reader,Video,out type));
-            if(GetGuid(type,Subtype)!=Rgb32)throw new InvalidDataException("Windows liefert kein RGB-Videobild.");
+            if(GetGuid(type,Subtype)!=Rgb32)throw new InvalidDataException(L.WindowsDidNotReturnAnRGBVideo);
             var layout=Dimensions(type);
             layout.Aspect=AspectRatio(type);
             layout.Pitch=GetInt(type,Stride,-layout.Width*4);
             long pitch=Math.Abs((long)layout.Pitch);
             if(pitch<layout.Width*4 || pitch>65536 || (pitch&3)!=0 || pitch*layout.Height>4096L*2160*4)
-                throw new InvalidDataException("Ungültige Zeilenbreite des Videobilds.");
+                throw new InvalidDataException(L.InvalidVideoFrameStride);
             return layout;
         }
         finally { Release(type); }
@@ -443,8 +443,8 @@ internal static class VideoImport
         {
             Check(Method<GetPresentation>(reader,12)(reader,MediaSource,ref key,out value));
             if((value.Type!=20 && value.Type!=21) || value.Value<=0)
-                throw new InvalidDataException("Windows meldet keine gültige MP4-Dauer.");
-            if(value.Value>MaxMilliseconds*10000L)throw new InvalidDataException("Das MP4-Video ist länger als 31 Sekunden.");
+                throw new InvalidDataException(L.WindowsDidNotReportAValidMP4);
+            if(value.Value>MaxMilliseconds*10000L)throw new InvalidDataException(L.TheMP4VideoIsLongerThanSeconds);
             return value.Value;
         }
         finally { PropVariantClear(ref value); }

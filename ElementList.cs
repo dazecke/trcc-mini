@@ -21,7 +21,7 @@ internal sealed partial class MiniWindow
             BorderStyle = BorderStyle.None;
             IntegralHeight = false;
             AllowDrop = true;
-            AccessibleName = "Overlay-Elemente. Leertaste: Sichtbarkeit. Strg+L: Sperre. Alt+Pfeiltasten: Reihenfolge.";
+            AccessibleName = L.OverlayElementsSpaceToggleVisibilityCtrlL;
             ItemHeight = 40;
         }
 
@@ -125,8 +125,8 @@ internal sealed partial class MiniWindow
                 if(previous>=0 && previous<Items.Count)Invalidate(GetItemRectangle(previous));
                 if(row>=0 && row<Items.Count)Invalidate(GetItemRectangle(row));
             }
-            string caption = row >= 0 && IsAction(e.X) ? (VisibleAction(e.X) ? "Sichtbarkeit umschalten" : "Sperren oder entsperren") :
-                row >= 0 && e.X < Logical(26) ? "Zum Sortieren ziehen" : "";
+            string caption = row >= 0 && IsAction(e.X) ? (VisibleAction(e.X) ? L.ToggleVisibility : L.LockOrUnlock) :
+                row >= 0 && e.X < Logical(26) ? L.DragToReorder : "";
             if(caption != help) { help=caption; tip.SetToolTip(this,caption); }
             if(e.Button != MouseButtons.Left || dragRow < 0) return;
             Size threshold = SystemInformation.DragSize;

@@ -88,7 +88,7 @@ internal sealed class CanonicalJpeg : IDisposable
     internal unsafe PreparedFrame EncodeImportFrame(Bitmap raster,int quality)
     {
         if(raster.Width!=TurboJpeg.Height || raster.Height!=TurboJpeg.Width)
-            throw new ArgumentException("Falsche Größe für das Importbild.","raster");
+            throw new ArgumentException(L.InvalidImportImageSize,"raster");
         var bounds=new Rectangle(0,0,raster.Width,raster.Height);
         var bits=raster.LockBits(bounds,ImageLockMode.ReadOnly,PixelFormat.Format32bppRgb);
         try
@@ -155,13 +155,13 @@ internal sealed class CanonicalJpeg : IDisposable
     internal static PreparedFrame Prepare(CanonicalJpeg converter,byte[] jpeg,int available,byte[] brightness)
     {
         if(brightness==null) return Prepare(converter,jpeg,available);
-        if(converter==null) throw new InvalidOperationException("TurboJPEG fehlt für die Bildhelligkeitskorrektur.");
+        if(converter==null) throw new InvalidOperationException(L.TurboJPEGIsRequiredToAdjustImageBrightness);
         var codec=converter.codec;
         codec.DecodePixels(jpeg,jpeg.Length,codec.Pixels,TurboJpeg.Width,TurboJpeg.Height);
         for(int i=0;i<codec.Pixels.Length;i++) codec.Pixels[i]=brightness[codec.Pixels[i]];
         int index=converter.FindProfile(new JpegHeader(jpeg,jpeg.Length));
         int size=codec.EncodeBackground(index<0?90:ProfileQualities[index]);
-        if(size+64>available) throw new InvalidOperationException("Das helligkeitskorrigierte Medium überschreitet das Bildspeicherbudget.");
+        if(size+64>available) throw new InvalidOperationException(L.TheBrightnessAdjustedMediaExceedsTheMemory);
         var adjusted=new byte[size];
         Buffer.BlockCopy(codec.Jpeg,0,adjusted,0,size);
         return Prepare(converter,adjusted,available);

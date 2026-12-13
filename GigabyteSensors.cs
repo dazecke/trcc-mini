@@ -58,12 +58,12 @@ internal static class GigabyteSensors
         bool ready=connected && outcome==0;
         bool powerReady=connected && power!=-2;
         Volatile.Write(ref available,(ready?Flags:0)|(powerReady?PackagePowerFlag:0));
-        if(!CompatibleBoard)return "Mainboard nicht unterstützt";
-        if(!installed)return "Nicht installiert";
-        if(ready)return powerReady?"Bereit · 6 Temperaturen und CPU-Paketleistung":"Bereit · 6 Temperatursensoren";
-        if(powerReady)return "Bereit · CPU-Paketleistung";
-        if(state.State!=Running)return "Installiert · Dienst gestoppt";
-        return outcome==1?"Installiert · Schnittstelle fehlt":"Installiert · Antwort ausstehend";
+        if(!CompatibleBoard)return L.MotherboardNotSupported;
+        if(!installed)return L.NotInstalled;
+        if(ready)return powerReady?L.ReadyTemperaturesAndCPUPackagePower:L.ReadyTemperatureSensors;
+        if(powerReady)return L.ReadyCPUPackagePower;
+        if(state.State!=Running)return L.InstalledServiceStopped;
+        return outcome==1?L.InstalledInterfaceMissing:L.InstalledAwaitingResponse;
     }
 
     internal static ulong Sample(int options,out int power)
@@ -230,7 +230,7 @@ internal static class GigabyteSensors
             {
                 using(var payload=typeof(GigabyteSensors).Assembly.GetManifestResourceStream("TRCCMini.SensorService"))
                 {
-                    if(payload==null)throw new InvalidDataException("Sensor-Dienst fehlt im Paket.");
+                    if(payload==null)throw new InvalidDataException(L.ThePackageIsMissingTheSensorService);
                     payload.CopyTo(w.BaseStream);
                 }
             });

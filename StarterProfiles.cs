@@ -10,24 +10,24 @@ internal static class StarterProfiles
 
     private static ThemeElement Clock(int x,int y,int size,int format,Color color,int align=1)
     {
-        return new ThemeElement{Kind=ElementKind.Clock,Name="Uhrzeit",X=x,Y=y,Align=align,Size=size,
+        return new ThemeElement{Kind=ElementKind.Clock,Name=L.Clock411,X=x,Y=y,Align=align,Size=size,
             Format=format,Fill=color,FontName="Segoe UI Light",Bold=false};
     }
 
     private static ThemeElement Date(int x,int y,int size,int format,Color color,int align=1)
     {
-        return new ThemeElement{Kind=ElementKind.Date,Name="Datum",X=x,Y=y,Align=align,Size=size,Format=format,Fill=color,Bold=false};
+        return new ThemeElement{Kind=ElementKind.Date,Name=L.Date,X=x,Y=y,Align=align,Size=size,Format=format,Fill=color,Bold=false};
     }
 
     private static ThemeElement Meter(int source,int x,int y,int size,int align,Color color)
     {
-        return new ThemeElement{Kind=ElementKind.Sensor,Name=source==0?"CPU-Auslastung":"GPU-Auslastung",X=x,Y=y,Align=align,
+        return new ThemeElement{Kind=ElementKind.Sensor,Name=source==0?L.CPUUtilization:L.GPUUtilization,X=x,Y=y,Align=align,
             Text=source==0?"CPU":"GPU",Size=size,Source=source,Fill=color,Bold=false};
     }
 
     private static ThemeElement Shape(ElementKind kind,int x,int y,int width,int height,Color color)
     {
-        return new ThemeElement{Kind=kind,Name=kind==ElementKind.Ellipse?"Kreis":"Farbfläche",X=x,Y=y,Width=width,Height=height,Fill=color};
+        return new ThemeElement{Kind=kind,Name=kind==ElementKind.Ellipse?L.Circle:L.ColorBlock,X=x,Y=y,Width=width,Height=height,Fill=color};
     }
 
     private static Tuple<ProfileState,string> Make(string name,string id,params ThemeElement[] elements)
@@ -59,7 +59,7 @@ internal static class StarterProfiles
     internal static Stream Asset(string name)
     {
         var stream=typeof(StarterProfiles).Assembly.GetManifestResourceStream("TRCCMini.Profiles."+name);
-        if(stream==null)throw new InvalidDataException("Ein mitgeliefertes Profilbild fehlt.");
+        if(stream==null)throw new InvalidDataException(L.ABundledProfileImageIsMissing);
         return stream;
     }
 

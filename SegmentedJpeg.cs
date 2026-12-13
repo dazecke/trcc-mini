@@ -320,7 +320,7 @@ internal sealed class SegmentedJpeg
         {
             while (count != 0)
             {
-                if (remaining == 0 && !Next()) throw new InvalidDataException("JPEG-Segmente sind unvollständig.");
+                if (remaining == 0 && !Next()) throw new InvalidDataException(L.TheJPEGSegmentsAreIncomplete);
                 int step = Math.Min(count, remaining);
                 Buffer.BlockCopy(data, start, destination, offset, step);
                 start += step;

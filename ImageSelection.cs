@@ -31,7 +31,7 @@ internal static class ImageSelection
     {
         if (path.StartsWith(@"\\", StringComparison.Ordinal) ||
             new DriveInfo(Path.GetPathRoot(path)).DriveType == DriveType.Network)
-            throw new InvalidDataException("Bitte eine Datei auf einem lokalen Laufwerk auswählen.");
+            throw new InvalidDataException(L.SelectAFileOnALocalDrive);
         PreparedMedia media;
         int last=-1;
         long nextProgress=0;
@@ -71,7 +71,7 @@ internal static class ImageSelection
                 throw new VideoBudgetException();
             }
             byte[] magic = input.ReadBytes(3);
-            if(magic.Length!=3)throw new InvalidDataException("Die Bilddatei ist unvollständig.");
+            if(magic.Length!=3)throw new InvalidDataException(L.TheImageFileIsIncomplete);
             input.BaseStream.Position = 0;
             bool gif = magic.Length == 3 && magic[0] == 'G' && magic[1] == 'I' && magic[2] == 'F';
             if (gif && deferAnimation)
@@ -137,11 +137,11 @@ internal static class ImageSelection
             int version = input.ReadInt32();
             if ((version != Format && version != DescribedFormat) ||
                 file.Length > PreparedMedia.MaxPreparedBytes + 32L + MaxNameBytes + 8L * PreparedMedia.MaxFrames)
-                throw new InvalidDataException("Ungültiger Bildspeicher.");
+                throw new InvalidDataException(L.InvalidMediaCache);
             int kind = input.ReadInt32(), count = input.ReadInt32(), bytes = input.ReadInt32();
             if (kind < 0 || kind > 1 || count < 1 || count > PreparedMedia.MaxFrames ||
                 bytes < 66 || bytes > PreparedMedia.MaxPreparedBytes || (kind == 0 && count != 1))
-                throw new InvalidDataException("Ungültige Bildspeicher-Grenzwerte.");
+                throw new InvalidDataException(L.InvalidMediaCacheLimits);
             int sourceFrames = 0, duration = 0;
             string sourceName = null, sourceType = null;
             bool? cropped = null;
@@ -155,9 +155,9 @@ internal static class ImageSelection
                     (kind == 1 ? sourceFrames < count || duration <= 0 ||
                         (type == 3 ? duration > VideoImport.MaxMilliseconds : sourceFrames > PreparedMedia.MaxFrames) :
                         sourceFrames != 0 || duration != 0) || nameBytes == 0 || nameBytes > MaxNameBytes)
-                    throw new InvalidDataException("Ungültige Medieninformationen.");
+                    throw new InvalidDataException(L.InvalidMediaInformation);
                 byte[] name = input.ReadBytes(nameBytes);
-                if (name.Length != nameBytes) throw new InvalidDataException("Unvollständige Medieninformationen.");
+                if (name.Length != nameBytes) throw new InvalidDataException(L.IncompleteMediaInformation);
                 sourceName = Encoding.UTF8.GetString(name);
                 sourceType = type == 3 ? "MP4" : type == 2 ? "GIF" : type == 1 ? "PNG" : "JPEG";
                 cropped = crop == 1;
@@ -177,12 +177,12 @@ internal static class ImageSelection
                 int length = input.ReadInt32();
                 if ((kind == 1 && ends[index] <= previousEnd) || (kind == 0 && ends[index] != 0) ||
                     length < 66 || length > 2 * 1024 * 1024 || length > bytes - currentBytes)
-                    throw new InvalidDataException("Ungültiges Einzelbild im Bildspeicher.");
+                    throw new InvalidDataException(L.InvalidFrameInTheMediaCache);
                 previousEnd = ends[index];
                 currentBytes += length;
                 byte[] jpeg = input.ReadBytes(length - 64);
                 if (jpeg.Length != length - 64 || jpeg[0] != 0xFF || jpeg[1] != 0xD8)
-                    throw new InvalidDataException("Einzelbild im Bildspeicher ist unvollständig.");
+                    throw new InvalidDataException(L.AFrameInTheMediaCacheIs);
                 int remaining = levels==null ? bytes-currentBytes-length : 0;
                 int available = Math.Min(2 * 1024 * 1024, PreparedMedia.MaxPreparedBytes - preparedBytes - remaining);
                 frames[index] = CanonicalJpeg.Prepare(converter, jpeg, available, levels);
@@ -190,7 +190,7 @@ internal static class ImageSelection
                 preparedBytes += frames[index].Bytes;
             }
             if (currentBytes != bytes || file.Position != file.Length || (version == DescribedFormat && previousEnd != duration))
-                throw new InvalidDataException("Unvollständiger Bildspeicher.");
+                throw new InvalidDataException(L.IncompleteMediaCache);
             return new PreparedMedia(kind == 1, frames, ends, count, preparedBytes,
                 sourceFrames, sourceName, sourceType, cropped);
         }
@@ -220,7 +220,7 @@ internal static class ImageSelection
         writer.Write(bytes);
         if (!described) return;
         byte[] name = Encoding.UTF8.GetBytes(sourceName);
-        if (name.Length > MaxNameBytes) throw new InvalidDataException("Der Dateiname ist zu lang.");
+        if (name.Length > MaxNameBytes) throw new InvalidDataException(L.TheFilenameIsTooLong);
         writer.Write((byte)(animated ? sourceType == "MP4" ? 3 : 2 : sourceType == "PNG" ? 1 : 0));
         writer.Write((byte)(cropped ? 1 : 0));
         writer.Write((ushort)sourceFrames);
@@ -317,7 +317,7 @@ internal static class ImageSelection
         using (var file = File.OpenRead(ImagePath))
         {
             if (file.Length == 0 || file.Length > 2 * 1024 * 1024)
-                throw new InvalidDataException("Unerwartete Größe der gespeicherten Bilddatei.");
+                throw new InvalidDataException(L.UnexpectedSizeOfTheSavedImageFile);
             byte[] jpeg;
             using (var reader = new BinaryReader(file))
                 jpeg = reader.ReadBytes((int)file.Length);
@@ -325,7 +325,7 @@ internal static class ImageSelection
             using (var image = Image.FromStream(stream, false, true))
             {
                 if (!image.RawFormat.Equals(ImageFormat.Jpeg) || image.Width != 854 || image.Height != 480)
-                    throw new InvalidDataException("Unerwartetes Format der gespeicherten Bilddatei.");
+                    throw new InvalidDataException(L.UnexpectedSavedImageFormat);
             }
             return jpeg;
         }

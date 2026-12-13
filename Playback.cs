@@ -51,7 +51,7 @@ internal sealed class PreparedFrame
         newBlocks = Math.Max(0, needed - Chunks.Length);
         int growth = newBlocks * (BlockSize + 32 + IntPtr.Size) + (Chunks.Length == 0 ? 32 : 0);
         if (growth > free)
-            throw new InvalidOperationException("Die USB-Puffer passen nicht in das 96-MiB-Arbeitsbudget.");
+            throw new InvalidOperationException(L.TheUSBBuffersExceedTheMiBWorking);
         if (newBlocks != 0)
         {
             var blocks = new byte[needed][];

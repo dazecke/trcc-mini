@@ -179,7 +179,7 @@ internal sealed class LcdPreview
         using(var stream=new MemoryStream(input,0,length,false))
         using(var image=Image.FromStream(stream,false,false))
         {
-            if(image.Width != TurboJpeg.Width || image.Height != TurboJpeg.Height) throw new ArgumentException("Unerwartete LCD-Bildauflösung.");
+            if(image.Width != TurboJpeg.Width || image.Height != TurboJpeg.Height) throw new ArgumentException(L.UnexpectedLCDImageResolution);
             EnsureBitmap(ref output,width,height,PixelFormat.Format24bppRgb);
             using(var graphics=Graphics.FromImage(output))
             {

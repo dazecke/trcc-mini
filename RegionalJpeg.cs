@@ -78,7 +78,7 @@ internal sealed class RegionalJpeg
             {
                 int id = row * Columns + column;
                 var slice=jpeg.Original(id);
-                if (slice.Length+2 > region.Length - length) throw new JpegPipelineException("JPEG-Regionspuffer überschritten.");
+                if (slice.Length+2 > region.Length - length) throw new JpegPipelineException(L.TheJPEGRegionBufferWasExceeded);
                 Buffer.BlockCopy(slice.Data,slice.Start,region,length,slice.Length);
                 length+=slice.Length;
                 region[length++] = 255;

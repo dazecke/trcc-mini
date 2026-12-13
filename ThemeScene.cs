@@ -114,7 +114,7 @@ internal sealed class ThemeScene : IDisposable
         previous=design;
         previousBoardAvailability=board;
         previousReading=reading;
-        if(Bytes>limit) throw new InvalidOperationException("Overlay-Masken überschreiten das Arbeitsbudget.");
+        if(Bytes>limit) throw new InvalidOperationException(L.OverlayMasksExceedTheWorkingBudget);
         return drawn;
     }
 
@@ -179,7 +179,7 @@ internal sealed class ThemeScene : IDisposable
         using(var input=Image.FromStream(stream,false,true))
         {
             if(input.Width!=asset.Width || input.Height!=asset.Height || !input.RawFormat.Equals(ImageFormat.Png))
-                throw new InvalidDataException("Gespeicherte Overlay-Grafik ist beschädigt.");
+                throw new InvalidDataException(L.TheSavedOverlayGraphicIsDamaged);
             image=new Bitmap(input);
         }
         images.Add(asset,image);
@@ -188,7 +188,7 @@ internal sealed class ThemeScene : IDisposable
     }
 
     private void Require(int extra,int limit)
-    { if(extra>limit-Bytes)throw new InvalidOperationException("Overlay-Grafiken und Masken überschreiten das Arbeitsbudget."); }
+    { if(extra>limit-Bytes)throw new InvalidOperationException(L.OverlayGraphicsAndMasksExceedTheWorking); }
 
     internal Rectangle Geometry(Guid id)
     {

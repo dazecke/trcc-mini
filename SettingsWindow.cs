@@ -12,32 +12,36 @@ internal sealed partial class MiniWindow
     private readonly PictureBox previewSurface = new EditorSurface
     {
         Size = new Size(204, 363), SizeMode = PictureBoxSizeMode.Zoom,
-        AccessibleName = "LCD-Vorschau und Ablage für eine Bilddatei",
+        AccessibleName = L.LCDPreviewAndImageDropArea,
         TabStop = false, AllowDrop = true, Margin = new Padding(0, 0, 0, 8)
     };
     private readonly Label displayLabel = TextLine("");
     private readonly Label mediaName = TextLine("");
     private readonly Label mediaDetails = TextLine("");
     private readonly ToolTip detailsTip = new ToolTip();
-    private readonly Label previewHint = TextLine("PNG, JPEG, GIF oder MP4 hier ablegen");
+    private readonly Label previewHint = TextLine(L.DropPNGJPEGGIFOrMP4Here);
     private readonly Label status = TextLine("");
     private readonly ProgressBar importProgress = new ProgressBar
     {
-        Height=10,Style=ProgressBarStyle.Continuous,AccessibleName="Importfortschritt",
+        Height=10,Style=ProgressBarStyle.Continuous,AccessibleName=L.ImportProgress,
         Margin=new Padding(0,0,0,4)
     };
-    private readonly Label fitHint = TextLine("Für eine andere Anpassung das Original erneut importieren.");
-    private readonly CheckBox previewChoice = new CheckBox { Text = "&Live-Vorschau", Checked = true, AutoSize = true };
+    private readonly Label fitHint = TextLine(L.ReimportTheOriginalToUseADifferent);
+    private readonly CheckBox previewChoice = new CheckBox { Text = L.LivePreview, Checked = true, AutoSize = true };
     private readonly TrackBar brightnessChoice = new TrackBar { Minimum=ImageSelection.MinBrightness,
         Maximum=ImageSelection.MaxBrightness, Value=100, TickStyle=TickStyle.None, SmallChange=5, LargeChange=10,
-        Width=250, Height=38, AutoSize=false, AccessibleName="Bildhelligkeitsregler" };
+        Width=250, Height=38, AutoSize=false, AccessibleName=L.ImageBrightnessSlider };
     private readonly NumericUpDown brightnessValue = new ThemeNumber { Minimum=ImageSelection.MinBrightness,
-        Maximum=ImageSelection.MaxBrightness, Value=100, Width=67, AccessibleName="Bildhelligkeit in Prozent" };
-    private readonly Button applyBrightness = new SettingsButton { Text="Bildhelligkeit übernehmen", AutoSize=true };
+        Maximum=ImageSelection.MaxBrightness, Value=100, Width=67, AccessibleName=L.ImageBrightnessPercentage };
+    private readonly Button applyBrightness = new SettingsButton { Text=L.ApplyImageBrightness, AutoSize=true };
     private bool synchronizingBrightness, validBrightness=true;
     private int pendingBrightness=100;
     private readonly ComboBox themeChoice = new SettingsCombo
-    { DropDownStyle = ComboBoxStyle.DropDownList, Width = 156, AccessibleName = "Erscheinungsbild" };
+    { DropDownStyle = ComboBoxStyle.DropDownList, Width = 156, AccessibleName = L.Appearance };
+    private readonly ComboBox languageChoice = new SettingsCombo
+    { DropDownStyle = ComboBoxStyle.DropDownList, Width = 156, AccessibleName = L.Language };
+    private readonly Label languageStatus = TextLine("");
+    private LanguageMode pendingLanguage = AppLanguage.Mode;
     private Font sectionFont, nameFont, interfaceFont;
     private Rectangle normalBounds;
     private bool restoreMaximized, windowLayoutReady;
@@ -64,17 +68,20 @@ internal sealed partial class MiniWindow
         StartPosition = FormStartPosition.Manual;
         ReadWindowLayout();
 
-        fpsChoice.Items.AddRange(new object[] { "Automatisch (Animations-Timing)", "Maximal 5 FPS", "Maximal 10 FPS",
-            "Maximal 15 FPS", "Maximal 20 FPS", "Maximal 24 FPS", "Maximal 30 FPS" });
+        fpsChoice.Items.AddRange(new object[] { L.AutomaticSourceTiming, L.UpToFPS647, L.UpToFPS,
+            L.UpToFPS642, L.UpToFPS643, L.UpToFPS644, L.UpToFPS645 });
         fpsChoice.SelectedIndex = 0;
-        fpsChoice.AccessibleName = "Wiedergabemodus";
-        sensorInterval.Items.AddRange(new object[] { "1 Sekunde", "5 Sekunden", "10 Sekunden", "15 Sekunden", "30 Sekunden", "60 Sekunden" });
+        fpsChoice.AccessibleName = L.PlaybackMode;
+        sensorInterval.Items.AddRange(new object[] { L.Second, L.Seconds553, L.Seconds546, L.Seconds547, L.Seconds550, L.Seconds555 });
         sensorInterval.SelectedIndex = 2;
-        themeChoice.Items.AddRange(new object[] { "Systemeinstellung", "Hell", "Dunkel" });
+        themeChoice.Items.AddRange(new object[] { L.SystemSetting, L.Light, L.Dark });
         themeChoice.SelectedIndex = 0;
-        fitChoice.Items.AddRange(new object[] { "Einpassen", "Bildfüllend" });
+        languageChoice.Items.AddRange(new object[] { L.Automatic, L.GermanLanguage, L.EnglishLanguage });
+        languageChoice.SelectedIndex = (int)pendingLanguage;
+        languageStatus.Visible = false;
+        fitChoice.Items.AddRange(new object[] { L.Fit, L.Fill66 });
         fitChoice.SelectedIndex = 0;
-        foreach (ComboBox choice in new[] { fpsChoice, fitChoice, sensorInterval, themeChoice }) { FitChoice(choice); choice.FontChanged += (s,e) => FitChoice((ComboBox)s); }
+        foreach (ComboBox choice in new[] { fpsChoice, fitChoice, sensorInterval, themeChoice, languageChoice }) { FitChoice(choice); choice.FontChanged += (s,e) => FitChoice((ComboBox)s); }
 
         sectionFont = new Font(Font.FontFamily, 15f, FontStyle.Bold);
         nameFont = new Font(Font, FontStyle.Bold);
@@ -88,7 +95,7 @@ internal sealed partial class MiniWindow
         displayLabel.Paint += (s,e) =>
         {
             Color dot = displayActive ? Color.FromArgb(109,166,137) :
-                displayStatus.IndexOf("USB",StringComparison.OrdinalIgnoreCase)>=0 || displayStatus.StartsWith("LCD nicht verfügbar",StringComparison.Ordinal)
+                displayStatus.IndexOf("USB",StringComparison.OrdinalIgnoreCase)>=0 || displayStatus.StartsWith(L.LCDUnavailable221,StringComparison.Ordinal)
                     ? Color.FromArgb(192,129,106) : DisabledColor(displayLabel.BackColor);
             if(SystemInformation.HighContrast) dot=SystemColors.WindowText;
             int side=ScaleUi(7);
@@ -116,15 +123,20 @@ internal sealed partial class MiniWindow
         send.Margin = new Padding(0, 0, 0, 9);
         previewChoice.Margin = new Padding(0, 0, 0, 3);
         previewHint.Margin = new Padding(0, 0, 0, 9);
-        sensorInterval.Margin = themeChoice.Margin = new Padding(0, 0, 0, 7);
+        sensorInterval.Margin = themeChoice.Margin = languageChoice.Margin = new Padding(0, 0, 0, 7);
         StackRow(options, displayLabel, true);
         StackRow(options, send, true);
         StackRow(options, previewChoice);
         StackRow(options, previewHint, true);
-        StackRow(options, TextLine("Sensorintervall"), true);
+        StackRow(options, TextLine(L.SensorInterval), true);
         StackRow(options, sensorInterval, true);
-        StackRow(options, TextLine("Erscheinungsbild"), true);
+        StackRow(options, TextLine(L.Appearance), true);
         StackRow(options, themeChoice, true);
+        StackRow(options, TextLine(L.Language), true);
+        StackRow(options, languageChoice, true);
+        StackRow(options, languageStatus, true);
+        BindWrap(options,languageStatus);
+        languageChoice.SelectedIndexChanged += ChangeLanguage;
         BuildSensorServiceSettings(options);
         StackRow(options, version, true);
         BindWrap(options,version);
@@ -166,12 +178,12 @@ internal sealed partial class MiniWindow
         var media = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         var mediaCard = Stack(new Padding(20, 17, 20, 18));
         mediaCard.Tag = "card";
-        var heading = TextLine("Persönliches Medium");
+        var heading = TextLine(L.PersonalMedia);
         heading.Font = sectionFont;
-        var importHeading = GroupHeading("Bildanpassung beim Import");
-        var playbackHeading = GroupHeading("Wiedergabe");
-        var brightnessHeading = GroupHeading("Bildhelligkeit");
-        var neutralHint = TextLine("100 % entspricht dem Originalbild.");
+        var importHeading = GroupHeading(L.ImageFitOnImport);
+        var playbackHeading = GroupHeading(L.Playback);
+        var brightnessHeading = GroupHeading(L.ImageBrightness);
+        var neutralHint = TextLine(L.MatchesTheOriginalImage);
         cancelImport.Click+=(s,e)=>{if(importStop!=null){importStop.Cancel();cancelImport.Enabled=false;}};
         var importActions=Row(choose,cancelImport);
         importActions.WrapContents=true;
@@ -202,8 +214,8 @@ internal sealed partial class MiniWindow
         editorFields = BuildOverlayEditor();
         pages = new Control[] { media, editorFields };
         tabButtons = new Button[2];
-        var tabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 49, WrapContents = false, AccessibleName = "Bereiche" };
-        var names = new[] { "&Medien", "&Overlays" };
+        var tabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 49, WrapContents = false, AccessibleName = L.Sections };
+        var names = new[] { L.Media, "&Overlays" };
         for(int i = 0; i < names.Length; i++)
         {
             int index = i;
@@ -258,6 +270,25 @@ internal sealed partial class MiniWindow
         }
         finally { synchronizingBrightness=false; }
         UpdateBrightnessAction();
+    }
+
+    private void ChangeLanguage(object sender, EventArgs args)
+    {
+        int selection = languageChoice.SelectedIndex;
+        if (selection < 0 || selection == (int)pendingLanguage) return;
+        try
+        {
+            AppLanguage.Save((LanguageMode)selection);
+            pendingLanguage = (LanguageMode)selection;
+            languageStatus.Text = pendingLanguage == AppLanguage.Mode ? "" : L.RestartForLanguage;
+            languageStatus.Visible = pendingLanguage != AppLanguage.Mode;
+        }
+        catch (Exception error)
+        {
+            languageChoice.SelectedIndex = (int)pendingLanguage;
+            languageStatus.Text = L.CouldNotSaveLanguage + error.Message;
+            languageStatus.Visible = true;
+        }
     }
 
     private void ReadWindowLayout()
@@ -860,7 +891,7 @@ internal sealed partial class MiniWindow
         string[] files = DroppedPaths(args.Data);
         if (files == null || files.Length != 1 || !SupportedFile(files[0]))
         {
-            selectionStatus = "Bitte eine einzelne PNG-, JPEG-, GIF- oder MP4-Datei ablegen.";
+            selectionStatus = L.DropASinglePNGJPEGGIFOr;
             UpdateControls();
             return;
         }
@@ -869,20 +900,20 @@ internal sealed partial class MiniWindow
 
     private int AskVideoRate(int failedRate=0)
     {
-        using(var dialog=new Form {Text="MP4 importieren",StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false,
+        using(var dialog=new Form {Text=L.ImportMP4,StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false,
             FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,Font=Font,
             AutoScaleMode=AutoScaleMode.Font,ClientSize=new Size(425,failedRate==0?150:205)})
         {
             var stack=Stack(new Padding(14));
-            if(failedRate!=0)StackRow(stack,TextLine("Bei "+failedRate+" FPS ist der Bildspeicher zu klein. Wähle eine niedrigere Import-Bildrate.",380),true);
-            StackRow(stack,TextLine("Import-Bildrate"),true);
-            var rate=new SettingsCombo { DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName="Import-Bildrate",Width=150 };
+            if(failedRate!=0)StackRow(stack,TextLine(L.At+failedRate+L.FPSExceedsTheMemoryBudgetChooseA,380),true);
+            StackRow(stack,TextLine(L.ImportFrameRate),true);
+            var rate=new SettingsCombo { DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName=L.ImportFrameRate,Width=150 };
             var rates=Array.FindAll(FrameRates,n=>n>0 && (failedRate==0 || n<failedRate));
             foreach(int value in rates)rate.Items.Add(value+" FPS");
             rate.SelectedIndex=failedRate==0?Array.IndexOf(rates,15):rates.Length-1;
             StackRow(stack,rate);
-            var ok=new SettingsButton {Text="Importieren",AutoSize=true,DialogResult=DialogResult.OK};
-            var cancel=new SettingsButton {Text="Abbrechen",AutoSize=true,DialogResult=DialogResult.Cancel};
+            var ok=new SettingsButton {Text=L.Import,AutoSize=true,DialogResult=DialogResult.OK};
+            var cancel=new SettingsButton {Text=L.Cancel,AutoSize=true,DialogResult=DialogResult.Cancel};
             StackRow(stack,Row(ok,cancel));
             dialog.Controls.Add(stack);
             dialog.AcceptButton=ok;dialog.CancelButton=cancel;dialog.ActiveControl=rate;

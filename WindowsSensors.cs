@@ -136,7 +136,7 @@ internal sealed partial class HardwareSampler
                 uint number;
                 string instance;
                 if(DiskNumber(path,out number) && names.TryGetValue(number,out instance))
-                    devices.Add(new WindowsDevice(path,"Datenträger "+instance,number));
+                    devices.Add(new WindowsDevice(path,L.Disk+instance,number));
             }
             devices.Sort((left,right)=>left.Number.CompareTo(right.Number));
         }

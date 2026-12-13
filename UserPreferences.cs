@@ -60,13 +60,13 @@ internal sealed class UserPreferences
         int format=input.ReadInt32();
         var theme=(WindowTheme)input.ReadByte();
         int flags=input.ReadByte(), overlay=input.ReadInt32();
-        if(theme>WindowTheme.Dark || flags>3 || !OverlayControl.ValidOptions(overlay))throw new InvalidDataException("Ungültige Einstellungen.");
+        if(theme>WindowTheme.Dark || flags>3 || !OverlayControl.ValidOptions(overlay))throw new InvalidDataException(L.InvalidSettings);
         OverlayLayout layout;
         switch(format)
         {
             case SensorFormat:case ExtendedFormat:case Format:case PreviousFormat: layout=OverlayLayout.Read(input);break;
             case LegacyFormat:layout=OverlayLayout.Default;break;
-            default:throw new InvalidDataException("Unbekanntes Einstellungsformat.");
+            default:throw new InvalidDataException(L.UnknownSettingsFormat);
         }
         var design=format==SensorFormat || format==ExtendedFormat || format==Format?
             ThemeDesign.Read(input,format!=Format,format==SensorFormat):null;

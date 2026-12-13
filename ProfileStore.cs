@@ -92,7 +92,7 @@ internal sealed class ProfileStore
             {
                 long first=input.BaseStream.Position;
                 long offset=ThumbnailOffset(input);
-                if(offset<first)throw new InvalidDataException("Ungültiges Profilvorschaubild.");
+                if(offset<first)throw new InvalidDataException(L.InvalidProfileThumbnail);
                 input.BaseStream.Position=offset;
                 return input.ReadBytes((int)(input.BaseStream.Length-4-offset));
             }
@@ -100,7 +100,7 @@ internal sealed class ProfileStore
         string path=LegacyThumbnail(id);
         using(var file=File.OpenRead(path))
         {
-            if(file.Length>MaxThumbnail)throw new InvalidDataException("Profilvorschaubild ist zu groß.");
+            if(file.Length>MaxThumbnail)throw new InvalidDataException(L.TheProfileThumbnailIsTooLarge);
             using(var input=new BinaryReader(file))return input.ReadBytes((int)file.Length);
         }
     }
@@ -123,7 +123,7 @@ internal sealed class ProfileStore
             {
                 string id=input.ReadString();
                 Guid parsed;
-                if(!Guid.TryParseExact(id,"N",out parsed))throw new InvalidDataException("Ungültiges aktives Profil.");
+                if(!Guid.TryParseExact(id,"N",out parsed))throw new InvalidDataException(L.InvalidActiveProfile);
                 return ReadState(parsed,input);
             }
         }
@@ -141,12 +141,12 @@ internal sealed class ProfileStore
         ValidateName(name);
         if(overwrite)
         {
-            if(GetEntry(state.Id).Name!=name)throw new InvalidOperationException("Der Profilname hat sich geändert. Bitte erneut speichern.");
+            if(GetEntry(state.Id).Name!=name)throw new InvalidOperationException(L.TheProfileNameChangedSaveItAgain);
         }
         else
         {
             EnsureUniqueName(name,Guid.Empty);
-            if(File.Exists(Metadata(state.Id)))throw new InvalidOperationException("Das Profil existiert bereits.");
+            if(File.Exists(Metadata(state.Id)))throw new InvalidOperationException(L.TheProfileAlreadyExists);
         }
         using(var image=new MemoryStream())
         {
@@ -195,7 +195,7 @@ internal sealed class ProfileStore
         if(StarterProfiles.IsMedium(key))
         {
             var ready=ImageSelection.Still(StarterProfiles.Backdrop(key),brightness);
-            return new PreparedMedia(false,ready.Frames,ready.Ends,1,ready.Bytes,sourceName:"Starter-Hintergrund",sourceType:"JPEG");
+            return new PreparedMedia(false,ready.Frames,ready.Ends,1,ready.Bytes,sourceName:L.StarterBackground,sourceType:"JPEG");
         }
         ValidateMedium(key);
         return ImageSelection.LoadMedia(animated,Blob(key),brightness,stop);
@@ -286,7 +286,7 @@ internal sealed class ProfileStore
 
     private void WriteProfile(ProfileState state,string name,byte[] thumbnail,CancellationToken stop)
     {
-        if(thumbnail.Length==0 || thumbnail.Length>MaxThumbnail)throw new InvalidDataException("Ungültiges Profilvorschaubild.");
+        if(thumbnail.Length==0 || thumbnail.Length>MaxThumbnail)throw new InvalidDataException(L.InvalidProfileThumbnail);
         WriteProfileFile(Metadata(state.Id),w=>{
             w.Write(Format);w.Write(name);WriteState(w,state);w.Write(thumbnail);w.Write(thumbnail.Length);
         },stop);
@@ -310,13 +310,13 @@ internal sealed class ProfileStore
     {
         var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
         if(file.Length<=ThemeDesign.AssetBudget+65536+MaxThumbnail)return new BinaryReader(file);
-        file.Dispose();throw new InvalidDataException("Die Profildatei ist zu groß.");
+        file.Dispose();throw new InvalidDataException(L.TheProfileFileIsTooLarge);
     }
 
     private static string ReadHeader(BinaryReader input,out bool embedded)
     {
         int format=input.ReadInt32();
-        if(format!=Format && format!=LegacyFormat)throw new InvalidDataException("Unbekanntes Profilformat.");
+        if(format!=Format && format!=LegacyFormat)throw new InvalidDataException(L.UnknownProfileFormat);
         embedded=format==Format;
         string name=input.ReadString();ValidateName(name);return name;
     }
@@ -325,7 +325,7 @@ internal sealed class ProfileStore
     {
         input.BaseStream.Seek(-4,SeekOrigin.End);
         int length=input.ReadInt32();
-        if(length<=0 || length>MaxThumbnail)throw new InvalidDataException("Ungültiges Profilvorschaubild.");
+        if(length<=0 || length>MaxThumbnail)throw new InvalidDataException(L.InvalidProfileThumbnail);
         return input.BaseStream.Length-4-length;
     }
 
@@ -344,7 +344,7 @@ internal sealed class ProfileStore
         long dataEnd=input.BaseStream.Position;
         if((fps!=0 && fps!=5 && fps!=10 && fps!=15 && fps!=20 && fps!=24 && fps!=30) ||
             brightness<ImageSelection.MinBrightness || brightness>ImageSelection.MaxBrightness ||
-            dataEnd!=(embedded?ThumbnailOffset(input):input.BaseStream.Length))throw new InvalidDataException("Ungültige Profildaten.");
+            dataEnd!=(embedded?ThumbnailOffset(input):input.BaseStream.Length))throw new InvalidDataException(L.InvalidProfileData);
         return new ProfileState(id,key,settings,fps,brightness);
     }
 
@@ -359,20 +359,20 @@ internal sealed class ProfileStore
 
     private static void ValidateName(string name)
     {
-        if(String.IsNullOrWhiteSpace(name) || name.Length>52)throw new InvalidDataException("Profilnamen dürfen höchstens 52 Zeichen haben.");
+        if(String.IsNullOrWhiteSpace(name) || name.Length>52)throw new InvalidDataException(L.ProfileNamesAreLimitedToCharacters);
     }
 
     private void EnsureUniqueName(string name,Guid except)
     {
         if(List().Exists(e=>e.Id!=except && StringComparer.OrdinalIgnoreCase.Equals(e.Name,name)))
-            throw new InvalidOperationException("Der Profilname „"+name+"“ ist bereits vergeben.");
+            throw new InvalidOperationException(L.TheProfileName+name+L.IsAlreadyInUse);
     }
 
     private static void ValidateMedium(string key)
     {
         if(String.IsNullOrEmpty(key) || StarterProfiles.IsMedium(key))return;
-        if(key.Length!=64)throw new InvalidDataException("Ungültige Medienreferenz.");
-        foreach(char c in key)if(!Uri.IsHexDigit(c))throw new InvalidDataException("Ungültige Medienreferenz.");
+        if(key.Length!=64)throw new InvalidDataException(L.InvalidMediaReference);
+        foreach(char c in key)if(!Uri.IsHexDigit(c))throw new InvalidDataException(L.InvalidMediaReference);
     }
 
     private static void DeleteIfPossible(string path)

@@ -35,7 +35,7 @@ internal static class SessionGate
     {
         stop.ThrowIfCancellationRequested();
         if (!IsConsole)
-            throw new OperationCanceledException("Die lokale Sitzung ist nicht mehr aktiv.");
+            throw new OperationCanceledException(L.TheLocalSessionIsNoLongerActive);
     }
 
     internal static void WithUsbLock(CancellationToken stop, Action action, Action waiting = null)

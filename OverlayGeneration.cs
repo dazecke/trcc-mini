@@ -184,7 +184,7 @@ internal sealed class OverlayRenderer : IDisposable
         ClockPainter fallback = null;
         string fallbackReason = null;
 #if OVERLAY_BENCHMARK
-        if (OverlayBenchmark.Legacy) fallbackReason = "GDI+-Vergleich";
+        if (OverlayBenchmark.Legacy) fallbackReason = L.GDIComparison;
 #endif
         int prepared = 0;
         var plan = new FramePlan(media, fps);
@@ -219,7 +219,7 @@ internal sealed class OverlayRenderer : IDisposable
                         }
                         if (dirty == null)
                         {
-                            Report(settings, "Overlay wird vorbereitet …");
+                            Report(settings, L.PreparingOverlay);
                             initialization = Stopwatch.GetTimestamp();
                             int cacheMode = 1;
 #if PHASE66_BENCHMARK
@@ -258,8 +258,8 @@ internal sealed class OverlayRenderer : IDisposable
                         if (!OverlayBenchmark.Legacy)
 #endif
                         interval = Math.Max(30, interval);
-                        Report(settings, "Overlay im GDI+-Rückfall. " + fallbackReason +
-                            (hardware ? " Hardwareintervall " + interval + " Sekunden." : ""));
+                        Report(settings, L.OverlayUsingGDIFallback + fallbackReason +
+                            (hardware ? L.HardwareUpdateInterval + interval + L.Seconds : ""));
                     }
                     else
                         Report(settings, null);
@@ -281,7 +281,7 @@ internal sealed class OverlayRenderer : IDisposable
                         fallbackReason=error.Message;
                         continue;
                     }
-                    Report(settings, "Overlay nicht verfügbar. " + error.Message);
+                    Report(settings, L.OverlayUnavailable + error.Message);
                     while (!Interrupted(settings))
                         WaitHandle.WaitAny(signals);
                 }
@@ -292,7 +292,7 @@ internal sealed class OverlayRenderer : IDisposable
             if (!Stopped)
             {
                 ClearActive();
-                Report(settings ?? control.Current, "Overlay nicht verfügbar. " + error.Message);
+                Report(settings ?? control.Current, L.OverlayUnavailable + error.Message);
             }
         }
         finally
@@ -338,7 +338,7 @@ internal sealed class OverlayRenderer : IDisposable
                 reading = sensors.Sample(sampleOptions,design);
 #endif
                 if (dirty != null)
-                    Report(settings, sensors.UnsupportedGpuTemperature ? "GPU-Temperatur für diesen Adapter nicht verfügbar." : null);
+                    Report(settings, sensors.UnsupportedGpuTemperature ? L.GPUTemperatureIsUnavailableForThisAdapter : null);
                 TransferMetrics.Log.SensorSample(TransferMetrics.Micros(Stopwatch.GetTimestamp() - start),
                     reading.CpuLoad, reading.GpuLoad, reading.GpuTemperature);
                 nextSample = now - now % interval + interval;
@@ -456,7 +456,7 @@ internal sealed class OverlayRenderer : IDisposable
                     PreparedFrame frame = fallback.Combine(media.Frames[index]);
                     int bytes = DirtyJpeg.PacketAllocation(frame.Bytes - 64);
                     if (bytes > free)
-                        throw new InvalidOperationException("Die GDI+-Overlay-Generationen passen nicht in das Arbeitsbudget.");
+                        throw new InvalidOperationException(L.TheGDIOverlayGenerationsExceedTheWorking);
                     frames[index] = frame;
                     target.Bytes += bytes;
                 }

@@ -5,15 +5,15 @@ using System.Windows.Forms;
 
 internal sealed partial class MiniWindow
 {
-    private readonly Label sensorServiceStatus=TextLine("Sensor-Dienst");
+    private readonly Label sensorServiceStatus=TextLine(L.SensorService678);
     private Button installSensorService,removeSensorService;
     private bool checkingSensorService,managingSensorService,sensorServiceInstalled;
 
     private void BuildSensorServiceSettings(TableLayoutPanel options)
     {
         if(!GigabyteSensors.CompatibleBoard)return;
-        installSensorService=ActionButton("Sensor-Dienst installieren",()=>ManageSensors(true));
-        removeSensorService=ActionButton("Sensor-Dienst deinstallieren",()=>ManageSensors(false));
+        installSensorService=ActionButton(L.InstallSensorService,()=>ManageSensors(true));
+        removeSensorService=ActionButton(L.RemoveSensorService,()=>ManageSensors(false));
         installSensorService.Enabled=removeSensorService.Enabled=false;
         installSensorService.Visible=removeSensorService.Visible=false;
         StackRow(options,sensorServiceStatus,true);
@@ -38,10 +38,10 @@ internal sealed partial class MiniWindow
             sensorServiceInstalled=result.Item2;
             state=result.Item1;
         }
-        catch(Exception error){state="Abfrage fehlgeschlagen. "+error.Message;}
+        catch(Exception error){state=L.QueryFailed+error.Message;}
         finally {checkingSensorService=false;}
         if(closing || IsDisposed)return;
-        sensorServiceStatus.Text="Sensor-Dienst · "+state;
+        sensorServiceStatus.Text=L.SensorService+state;
         if(overlayControl!=null)overlayControl.RefreshSensors();
         if(priorFlags!=GigabyteSensors.AvailableFlags)
             WhenEditorChoicesClosed(()=>
@@ -72,16 +72,16 @@ internal sealed partial class MiniWindow
         {
             using(var helper=GigabyteSensors.RequestManagement(install))
             {
-                if(helper==null)notice="Dienstverwaltung konnte nicht gestartet werden.";
+                if(helper==null)notice=L.CouldNotStartSensorServiceManagement;
                 else
                 {
                     int result=await Task.Run(()=>{helper.WaitForExit();return helper.ExitCode;});
-                    if(result!=0)notice="Dienstverwaltung fehlgeschlagen. "+new Win32Exception(result).Message;
+                    if(result!=0)notice=L.SensorServiceManagementFailed+new Win32Exception(result).Message;
                 }
             }
         }
         catch(Win32Exception error)
-        { notice=error.NativeErrorCode==1223?"UAC abgebrochen.":error.Message; }
+        { notice=error.NativeErrorCode==1223?L.AdministratorPromptCanceled:error.Message; }
         catch(Exception error){notice=error.Message;}
         finally {managingSensorService=false;}
         if(closing || IsDisposed)return;

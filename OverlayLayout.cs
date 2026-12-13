@@ -82,7 +82,7 @@ internal sealed class OverlayStyle : IEquatable<OverlayStyle>
         var offset = new Point(reader.ReadSByte(), reader.ReadSByte());
         if (font.Length > 100 || align > 2 || at.X >= 480 || at.Y >= 854 || size < 8 || size > 112 ||
             Math.Abs(offset.X) > 24 || Math.Abs(offset.Y) > 24)
-            throw new InvalidDataException("Ungültiger Overlay-Stil.");
+            throw new InvalidDataException(L.InvalidOverlayStyle);
         return new OverlayStyle(at, font, size, bold, fill, (StringAlignment)align, hasShadow, shadow, offset);
     }
 }
@@ -90,7 +90,7 @@ internal sealed class OverlayStyle : IEquatable<OverlayStyle>
 internal sealed class OverlayLayout
 {
     internal const int Count = 6;
-    internal static readonly string[] Names = { "Uhrzeit", "Datum", "CPU-Auslastung", "CPU-Temperatur", "GPU-Auslastung", "GPU-Temperatur" };
+    internal static readonly string[] Names = { L.Clock411, L.Date, L.CPUUtilization, L.CPUTemperature, L.GPUUtilization, L.GPUTemperature };
     internal static readonly int[] Flags = { OverlayControl.Time, OverlayControl.Date, OverlayControl.CpuLoad,
         OverlayControl.CpuTemperature, OverlayControl.GpuLoad, OverlayControl.GpuTemperature };
     internal static readonly OverlayLayout Default = new OverlayLayout(new OverlayStyle[Count]);

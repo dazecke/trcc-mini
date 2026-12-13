@@ -6,22 +6,22 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("0.6.6.6")]
-[assembly: System.Reflection.AssemblyFileVersion("0.6.6.6")]
+[assembly: System.Reflection.AssemblyVersion("0.6.7.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.6.7.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 internal sealed partial class MiniWindow : Form
 {
-    private readonly Button choose = new SettingsButton { Text = "Medium &auswählen …", AutoSize = true };
-    private readonly Button cancelImport = new SettingsButton { Text = "Import abbrechen", AutoSize = true, Enabled = false };
-    private readonly Button send = new SettingsButton { Text = "&Starten", Size = new Size(110,34), AccessibleName = "Übertragung starten" };
+    private readonly Button choose = new SettingsButton { Text = L.SelectMedia, AutoSize = true };
+    private readonly Button cancelImport = new SettingsButton { Text = L.CancelImport, AutoSize = true, Enabled = false };
+    private readonly Button send = new SettingsButton { Text = L.Start, Size = new Size(110,34), AccessibleName = L.StartTransmission };
     private readonly ComboBox fpsChoice = new SettingsCombo { DropDownStyle = ComboBoxStyle.DropDownList, Width = 222, Enabled = false };
     private static readonly int[] FrameRates = { PreparedMedia.DefaultFps, 5, 10, 15, 20, 24, 30 };
-    private readonly ComboBox fitChoice = new SettingsCombo { DropDownStyle = ComboBoxStyle.DropDownList, Width = 153, AccessibleName = "Bildanpassung beim Import" };
+    private readonly ComboBox fitChoice = new SettingsCombo { DropDownStyle = ComboBoxStyle.DropDownList, Width = 153, AccessibleName = L.ImageFitOnImport };
     private readonly ComboBox sensorInterval = new SettingsCombo { DropDownStyle = ComboBoxStyle.DropDownList, Width = 137, Enabled = false };
     private static readonly int[] SensorIntervals = { 1, 5, 10, 15, 30, 60 };
-    private readonly ToolStripMenuItem trayStart = new ToolStripMenuItem("Übertragung starten");
-    private readonly ToolStripMenuItem trayStop = new ToolStripMenuItem("Übertragung stoppen");
+    private readonly ToolStripMenuItem trayStart = new ToolStripMenuItem(L.StartTransmission);
+    private readonly ToolStripMenuItem trayStop = new ToolStripMenuItem(L.StopTransmission);
     private readonly ContextMenuStrip menu = new ContextMenuStrip();
     private readonly NotifyIcon tray = new NotifyIcon();
     private TrayAppearance trayAppearance;
@@ -49,13 +49,14 @@ internal sealed partial class MiniWindow : Form
     private IntPtr powerRegistration;
     private bool closing;
     private bool readyToClose;
-    private string selectionStatus = "Bild wird geladen …";
+    private string selectionStatus = L.LoadingImage;
     private string displayStatus = "";
     private string overlayStatus = "";
 
     [STAThread]
     private static void Main(string[] args)
     {
+        AppLanguage.ApplyDialogLanguage();
         if(GigabyteSensors.Manage(args))return;
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
@@ -86,10 +87,10 @@ internal sealed partial class MiniWindow : Form
         preview.SetViewport(previewSurface.ClientSize);
         trayStart.Click += StartImage;
         trayStop.Click += StopImage;
-        menu.Items.Add("Einstellungen öffnen", null, (sender, args) => ShowSettings());
+        menu.Items.Add(L.OpenSettings, null, (sender, args) => ShowSettings());
         menu.Items.Add(trayStart);
         menu.Items.Add(trayStop);
-        menu.Items.Add("Beenden", null, (sender, args) => FinishClosing());
+        menu.Items.Add(L.Exit, null, (sender, args) => FinishClosing());
         menu.Opening += (sender, args) =>
         {
             trayStart.Enabled = !closing && eligible && preparation == null && selectedMedia != null;
@@ -136,7 +137,7 @@ internal sealed partial class MiniWindow : Form
                 if(profileWork!=null && profileWork.Id!=Guid.Empty)
                     profileBaseline=await Task.Run(()=>ProfileStore.Fingerprint(profileStore.Load(profileWork.Id)));
             }
-            catch (Exception error) { profileNotice.Text="Aktives Profil konnte nicht gelesen werden. "+error.Message; }
+            catch (Exception error) { profileNotice.Text=L.CouldNotReadTheActiveProfile+error.Message; }
             if(profileWork==null)
             {
                 fps=await Task.Run(()=>ImageSelection.LoadFps());
@@ -157,7 +158,7 @@ internal sealed partial class MiniWindow : Form
             PreparedMedia loaded = await Task.Run(() => profileStore.LoadMedia(medium,loadAnimation,imageBrightness));
             selectedMedia = eligible && !closing ? loaded : loaded.WithoutFrames();
             workingUsesFallback=false;
-            selectionStatus = loaded.Animated ? "Persönliche Animation geladen." : "Persönliches Bild geladen.";
+            selectionStatus = loaded.Animated ? L.PersonalAnimationLoaded : L.PersonalImageLoaded;
             return;
         }
         catch (Exception error) { loadError = error; }
@@ -169,8 +170,8 @@ internal sealed partial class MiniWindow : Form
             catch(InvalidOperationException) { return ImageSelection.Still(image); }
         });
         selectionStatus = loadError is FileNotFoundException || loadError is DirectoryNotFoundException
-            ? "Standardbild geladen."
-            : "Standardbild geladen. Das persönliche Bild konnte nicht geladen werden.";
+            ? L.DefaultImageLoaded
+            : L.DefaultImageLoadedThePersonalImageCould;
     }
 
     private void ChangePreferences(object sender, EventArgs args)
@@ -198,7 +199,7 @@ internal sealed partial class MiniWindow : Form
         catch (Exception error)
         {
             ApplyPreferences();
-            selectionStatus = "Einstellungen konnten nicht gespeichert werden. " + error.Message;
+            selectionStatus = L.CouldNotSaveSettings + error.Message;
         }
         UpdateControls();
     }
@@ -232,8 +233,8 @@ internal sealed partial class MiniWindow : Form
     {
         using (var dialog = new OpenFileDialog())
         {
-            dialog.Title = "Medium auswählen";
-            dialog.Filter = "Bilder, GIFs und MP4-Videos|*.png;*.jpg;*.jpeg;*.gif;*.mp4";
+            dialog.Title = L.SelectMedia245;
+            dialog.Filter = L.ImagesGIFsAndMP4VideosPngJpg;
             if (dialog.ShowDialog(this) != DialogResult.OK || closing)
                 return;
             BeginImport(dialog.FileName);
@@ -281,7 +282,7 @@ internal sealed partial class MiniWindow : Form
     {
         bool video=videoFps!=0;
         bool animated=video || String.Equals(Path.GetExtension(path),".gif",StringComparison.OrdinalIgnoreCase);
-        string preparing=video?"MP4 wird mit "+videoFps+" FPS aufbereitet":"Medium wird aufbereitet";
+        string preparing=video?L.ImportingMP4At+videoFps+L.FPSPrepared:L.PreparingMedia;
         selectionStatus=preparing+" …";
         bool reporting=true;
         Action<int> report=null;
@@ -331,7 +332,7 @@ internal sealed partial class MiniWindow : Form
             reporting=false;
             if(imageBrightness!=100) imported=imported.WithoutFrames(true);
             selectedMedia = eligible && !closing ? imported : imported.WithoutFrames();
-            selectionStatus = "Gespeichert: " + Path.GetFileName(path);
+            selectionStatus = L.Saved616 + Path.GetFileName(path);
             RequestTransfer();
             UpdateControls();
             if (imported.Frames == null && transferCompletion != null)
@@ -339,16 +340,16 @@ internal sealed partial class MiniWindow : Form
         }
         catch (VideoBudgetException error)
         {
-            selectionStatus = error.Message+" Die bisherige Auswahl bleibt gespeichert.";
+            selectionStatus = error.Message+L.ThePreviousSelectionRemainsSaved;
             return true;
         }
         catch (OperationCanceledException)
         {
-            selectionStatus = "Import abgebrochen. Die bisherige Auswahl bleibt gespeichert.";
+            selectionStatus = L.ImportCanceledThePreviousSelectionRemainsSaved;
         }
         catch (Exception error)
         {
-            selectionStatus = "Import fehlgeschlagen. " + error.Message;
+            selectionStatus = L.ImportFailed + error.Message;
         }
         finally { reporting=false; }
         return false;
@@ -371,7 +372,7 @@ internal sealed partial class MiniWindow : Form
 
     private async Task PrepareBrightnessAsync(int value,CancellationToken token)
     {
-        selectionStatus="Bildhelligkeit wird vorbereitet …";
+        selectionStatus=L.PreparingImageBrightness;
         selectedMedia=selectedMedia.WithoutFrames(true);
         RequestTransfer();
         if(transferCompletion!=null) await transferCompletion;
@@ -388,10 +389,10 @@ internal sealed partial class MiniWindow : Form
             if(profileWork!=null)SaveProfileWork(new ProfileState(profileWork.Id,profileWork.Medium,preferences,fps,value),token);
             imageBrightness=value;
             selectedMedia=eligible && !closing ? adjusted : adjusted.WithoutFrames(true);
-            selectionStatus="Bildhelligkeit übernommen: "+value+" %";
+            selectionStatus=L.ImageBrightnessApplied+value+" %";
         }
-        catch(OperationCanceledException) { selectionStatus="Bildhelligkeitskorrektur abgebrochen."; }
-        catch(Exception error) { selectionStatus="Bildhelligkeit konnte nicht übernommen werden. "+error.Message; }
+        catch(OperationCanceledException) { selectionStatus=L.ImageBrightnessAdjustmentCanceled; }
+        catch(Exception error) { selectionStatus=L.CouldNotApplyImageBrightness+error.Message; }
     }
 
     private void ChangeFps(object sender, EventArgs args)
@@ -410,7 +411,7 @@ internal sealed partial class MiniWindow : Form
         catch (Exception error)
         {
             fpsChoice.SelectedIndex = Array.IndexOf(FrameRates, fps);
-            selectionStatus = "Bildrate konnte nicht gespeichert werden. " + error.Message;
+            selectionStatus = L.CouldNotSaveTheFrameRate + error.Message;
         }
         UpdateControls();
     }
@@ -456,16 +457,16 @@ internal sealed partial class MiniWindow : Form
         PreparedMedia media = selectedMedia;
         int rate = fps;
         tray.Text = "TRCC Mini";
-        displayStatus = "USB-Verbindung wird aufgebaut …";
+        displayStatus = L.ConnectingOverUSB;
         Task worker = Task.Factory.StartNew(
             () => Display.Refresh(media, rate, source.Token, () => BeginInvoke(new Action(() => FirstTransfer(source))),
                 clock, problem => BeginInvoke(new Action(() =>
                 {
                     if (overlayControl != clock || source.IsCancellationRequested || closing || overlayStatus==problem) return;
                     overlayStatus = problem;
-                    tray.Text = problem.StartsWith("Overlay im GDI+", StringComparison.Ordinal)
-                        ? "TRCC Mini – GDI+-Rückfall"
-                        : (problem.StartsWith("Overlay nicht verfügbar", StringComparison.Ordinal) ? "TRCC Mini – Overlay-Fehler" : "TRCC Mini");
+                    tray.Text = problem.StartsWith(L.OverlayUsingGDI, StringComparison.Ordinal)
+                        ? L.TRCCMiniGDIFallback
+                        : (problem.StartsWith(L.OverlayUnavailable294, StringComparison.Ordinal) ? L.TRCCMiniOverlayError : "TRCC Mini");
                     UpdateControls();
                 })), frame => preview.Offer(source, frame), connected => BeginInvoke(new Action(() =>
                 {
@@ -482,7 +483,7 @@ internal sealed partial class MiniWindow : Form
         if (sessionStop != source || source.IsCancellationRequested || closing)
             return;
         displayActive = true;
-        displayStatus = "LCD verbunden · Übertragung aktiv";
+        displayStatus = L.LCDConnectedTransmitting;
         UpdateControls();
     }
 
@@ -496,10 +497,10 @@ internal sealed partial class MiniWindow : Form
             {
                 var usbError = error as Win32Exception;
                 displayStatus = usbError != null && (usbError.NativeErrorCode == 2 || usbError.NativeErrorCode == 3 ||
-                    usbError.NativeErrorCode == 1167) ? "LCD nicht verfügbar. " + error.Message :
-                    "USB-Übertragung beendet. " + error.Message;
+                    usbError.NativeErrorCode == 1167) ? L.LCDUnavailable + error.Message :
+                    L.USBTransmissionEnded + error.Message;
                 if (!Visible && !closing)
-                    tray.Text = "TRCC Mini – USB-Fehler";
+                    tray.Text = L.TRCCMiniUSBError;
             }
         }
         displayActive = false;
@@ -523,7 +524,7 @@ internal sealed partial class MiniWindow : Form
     {
         enabledByUser = false;
         displayActive = false;
-        displayStatus = "Übertragung manuell gestoppt.";
+        displayStatus = L.TransmissionStoppedManually;
         RequestTransfer();
         UpdateControls();
     }
@@ -541,7 +542,7 @@ internal sealed partial class MiniWindow : Form
                 importStop.Cancel();
             if (selectedMedia != null)
                 selectedMedia = selectedMedia.WithoutFrames();
-            displayStatus = "Übertragung pausiert. Die lokale Sitzung ist inaktiv.";
+            displayStatus = L.TransmissionPausedTheLocalSessionIsInactive;
         }
         RequestTransfer();
         ReloadIfNeeded();
@@ -623,18 +624,18 @@ internal sealed partial class MiniWindow : Form
         themeChoice.Enabled = previewChoice.Enabled = sensorInterval.Enabled = !closing && !profileOperation && preferences != null;
         bool canStop = CanStopImage;
         send.Enabled = !closing && (canStop || (eligible && selectedMedia != null));
-        send.Text = canStop ? "S&toppen" : "&Starten";
-        send.AccessibleName = canStop ? "Übertragung stoppen" : "Übertragung starten";
+        send.Text = canStop ? L.STop : L.Start;
+        send.AccessibleName = canStop ? L.StopTransmission : L.StartTransmission;
         bool animation = selectedMedia != null && selectedMedia.Animated;
         fpsChoice.Enabled = choose.Enabled && animation && selectedMedia.Count > 1;
-        displayLabel.Text = !registered ? "Sitzungsüberwachung konnte nicht gestartet werden." : displayStatus;
+        displayLabel.Text = !registered ? L.CouldNotStartSessionMonitoring : displayStatus;
         UpdateSelectionStatus();
         if(!mediaImportActive)UpdateMediaInfo();
     }
 
     private void UpdateImportProgress(string preparing,int percent)
     {
-        selectionStatus=percent==100?"Medium wird übernommen …":preparing+" · "+percent+" %";
+        selectionStatus=percent==100?L.ApplyingMedia:preparing+" · "+percent+" %";
         if(importProgress.Value!=percent)importProgress.Value=percent;
         if(Visible && WindowState!=FormWindowState.Minimized)UpdateSelectionStatus();
     }
@@ -661,8 +662,8 @@ internal sealed partial class MiniWindow : Form
         if (enabled && !initialPreview && (editing || !displayActive || !transferring))
             initialPreview = preview.Offer(key, new OverlayRenderer.FrameLease(selectedMedia.Frames[0]));
         if (!visible) return;
-        previewHint.Text = editing ? "Overlay auswählen und ziehen" : !enabled ? "PNG, JPEG, GIF oder MP4 hier ablegen" :
-            displayActive && transferring ? "Live-Vorschau aktiv" : "Statische Vorschau";
+        previewHint.Text = editing ? L.SelectAndDragOverlays : !enabled ? L.DropPNGJPEGGIFOrMP4Here :
+            displayActive && transferring ? L.LivePreviewActive : L.StaticPreview;
     }
 
     private void UpdateMediaInfo()
@@ -677,27 +678,27 @@ internal sealed partial class MiniWindow : Form
             mediaDetails.Text = "";
             return;
         }
-        mediaName.Text = media.SourceName ?? (media.Animated ? "Gespeicherte Animation" : "Gespeichertes oder Standardbild");
+        mediaName.Text = media.SourceName ?? (media.Animated ? L.SavedAnimation : L.SavedOrDefaultImage);
         double mib = (media.Bytes - media.Count * 64) / 1048576.0;
-        string crop = !media.Cropped.HasValue ? " · Anpassung unbekannt" : media.Cropped.Value ? " · Bildfüllend" : " · Eingepasst";
+        string crop = !media.Cropped.HasValue ? L.FitUnknown : media.Cropped.Value ? L.Fill : L.Fitted;
         if (!media.Animated)
         {
             mediaDetails.Text = String.Format("{0} · {1:N2} MiB JPEG{2}",
-                media.SourceType ?? "Statisches Bild", mib, crop);
+                media.SourceType ?? L.StillImage, mib, crop);
             return;
         }
         string duration = media.Duration == 0 ? "" : String.Format(" · {0:0.00} s", media.Duration / 1000.0);
         string source = media.SourceFrames == 0 || media.Duration == 0 ? "" :
-            String.Format("Quellbildrate: {0:0.##} FPS\n", 1000.0 * media.SourceFrames / media.Duration);
+            String.Format(L.SourceFrameRateFPSN, 1000.0 * media.SourceFrames / media.Duration);
         bool automatic = fps == PreparedMedia.DefaultFps;
         bool limited = Playback.UsesSourceTimeline(fps) && HasShortFrames(media);
-        string timeline=media.SourceType=="MP4"?"Import-Timing":"Originaltiming";
+        string timeline=media.SourceType=="MP4"?L.ImportTiming:L.SourceTiming;
         string type=media.SourceType??"GIF";
         if(type=="MP4" && media.Frames!=null && media.Frames[0].BaseQuality!=0)type+=" · Q"+media.Frames[0].BaseQuality;
-        string mode = media.Count == 1 ? "Wiedergabe: Einzelbild" : automatic ?
-            "Wiedergabe: "+timeline+(limited?", einzelne Bilder können entfallen":"") :
-            String.Format("Wiedergabe: maximal {0} FPS{1}", fps, limited ? ", einzelne Bilder können entfallen" : "");
-        mediaDetails.Text = String.Format("{0} · {1:N0} Frames{2}\n{3}JPEG-Daten: {4:N2} MiB{5}\n{6}",
+        string mode = media.Count == 1 ? L.PlaybackStillImage : automatic ?
+            L.Playback716+timeline+(limited?L.SomeFramesMayBeSkipped:"") :
+            String.Format(L.PlaybackUpToFPS, fps, limited ? L.SomeFramesMayBeSkipped : "");
+        mediaDetails.Text = String.Format(L.N0FramesNJPEGDataN2MiB,
             type,media.Count,duration,source,mib,crop,mode);
     }
 

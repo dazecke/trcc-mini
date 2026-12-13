@@ -28,13 +28,13 @@ internal static class Display
         {
             if (path.StartsWith(@"\\", StringComparison.Ordinal) ||
                 new DriveInfo(Path.GetPathRoot(path)).DriveType == DriveType.Network)
-                throw new InvalidDataException("Bitte eine Datei auf einem lokalen Laufwerk auswählen.");
+                throw new InvalidDataException(L.SelectAFileOnALocalDrive);
 
             using (var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var source = Image.FromStream(input, true, true))
             {
                 if (!source.RawFormat.Equals(ImageFormat.Jpeg) && !source.RawFormat.Equals(ImageFormat.Png))
-                    throw new InvalidDataException("Die Datei muss ein PNG- oder JPEG-Bild sein.");
+                    throw new InvalidDataException(L.TheFileMustBeAPNGOr);
 
                 ApplyExifOrientation(source);
                 return Encode(source, cropToFill);
@@ -45,7 +45,7 @@ internal static class Display
             if (!(error is ArgumentException || error is ExternalException || error is OutOfMemoryException ||
                   error is IOException || error is UnauthorizedAccessException))
                 throw;
-            throw new InvalidDataException("Bild konnte nicht gelesen oder verarbeitet werden. Bitte ein gültiges lokales PNG oder JPEG auswählen.", error);
+            throw new InvalidDataException(L.CouldNotReadOrProcessTheImage, error);
         }
     }
 
@@ -134,7 +134,7 @@ internal static class Display
         Action<string> connection = null)
     {
         SessionGate.WithUsbLock(stop, () => Transfer(media, fps, stop, onFirstFrame, clock, report, preview, connection),
-            connection == null ? (Action)null : () => connection("LCD-Zugriff belegt. Warte auf die Freigabe durch die andere Sitzung …"));
+            connection == null ? (Action)null : () => connection(L.TheLCDIsInUseWaitingFor));
     }
 
     private static void Transfer(PreparedMedia media, int fps, CancellationToken stop, Action onFirstFrame,
@@ -148,20 +148,20 @@ internal static class Display
             {
                 int code = Marshal.GetLastWin32Error();
                 if (code == 2 || code == 3 || code == 1167)
-                    throw new Win32Exception(code, "Das eingerichtete Vision-MAX-Display wurde nicht gefunden.");
+                    throw new Win32Exception(code, L.TheConfiguredVisionMAXDisplayWasNot);
                 if (code == 32 || code == 33 || code == 170)
-                    throw new Win32Exception(code, "Der LCD-Zugriff ist durch eine andere Anwendung belegt.");
-                throw new Win32Exception(code, "Kein Zugriff auf das LCD. Prüfe, ob TRCC beendet ist und Windows den Gerätezugriff erlaubt (Fehler " + code + ").");
+                    throw new Win32Exception(code, L.AnotherApplicationIsUsingTheLCD);
+                throw new Win32Exception(code, L.CannotAccessTheLCDExitTRCCAnd + code + ").");
             }
             IntPtr usb;
-            Check(WinUsb_Initialize(device, out usb), "WinUSB öffnen");
+            Check(WinUsb_Initialize(device, out usb), L.OpenWinUSB);
             try
             {
                 VerifyEndpoints(usb);
                 const uint pipeTransferTimeout = 3;
                 uint timeout = 1500;
-                Check(WinUsb_SetPipePolicy(usb, BulkIn, pipeTransferTimeout, 4, ref timeout), "USB-Lesezeitlimit setzen");
-                Check(WinUsb_SetPipePolicy(usb, BulkOut, pipeTransferTimeout, 4, ref timeout), "USB-Schreibzeitlimit setzen");
+                Check(WinUsb_SetPipePolicy(usb, BulkIn, pipeTransferTimeout, 4, ref timeout), L.SetUSBReadTimeout);
+                Check(WinUsb_SetPipePolicy(usb, BulkOut, pipeTransferTimeout, 4, ref timeout), L.SetUSBWriteTimeout);
                 SessionGate.RequireConsole(stop);
                 try { Handshake(usb); }
                 catch (Win32Exception error)
@@ -169,12 +169,12 @@ internal static class Display
                     if (error.NativeErrorCode != 121) // ERROR_SEM_TIMEOUT
                         throw;
                     SessionGate.RequireConsole(stop);
-                    Check(WinUsb_ResetPipe(usb, BulkIn), "USB-Lesepipe zurücksetzen");
-                    Check(WinUsb_ResetPipe(usb, BulkOut), "USB-Schreibpipe zurücksetzen");
+                    Check(WinUsb_ResetPipe(usb, BulkIn), L.ResetUSBReadPipe);
+                    Check(WinUsb_ResetPipe(usb, BulkOut), L.ResetUSBWritePipe);
                     SessionGate.RequireConsole(stop);
                     Handshake(usb);
                 }
-                if (connection != null) connection("LCD verbunden. Übertragung wird gestartet …");
+                if (connection != null) connection(L.LCDConnectedStartingTransmission);
                 bool measure = TransferMetrics.Log.IsEnabled();
                 var assembler = new BlockAssembler();
 #if PHASE65_BENCHMARK
@@ -182,7 +182,7 @@ internal static class Display
                 uint maximum = 0, policySize = 4;
                 if (OverlayBenchmark.UsbRoute != "A")
                 {
-                    Check(WinUsb_GetPipePolicy(usb, BulkOut, 8, ref policySize, out maximum), "Maximale Transfergröße abfragen");
+                    Check(WinUsb_GetPipePolicy(usb, BulkOut, 8, ref policySize, out maximum), L.QueryMaximumTransferSize);
                     Console.WriteLine("WINUSB max_transfer={0}", maximum);
                 }
 #endif
@@ -203,7 +203,7 @@ internal static class Display
                         assemblyTicks = Stopwatch.GetTimestamp() - usbStart;
                         int blockSize = OverlayBenchmark.UsbRoute == "C" ? checked((int)maximum) : PreparedFrame.BlockSize;
                         if (blockSize == 0 || (OverlayBenchmark.UsbRoute == "C" && frame.Bytes > maximum))
-                            throw new InvalidDataException("Bild überschreitet das WinUSB-Limit für einen Einzelaufruf.");
+                            throw new InvalidDataException(L.TheImageExceedsTheWinUSBLimitFor);
                         calls = WriteContiguous(usb, packet, frame.Bytes, blockSize);
                     }
                     else
@@ -213,7 +213,7 @@ internal static class Display
 #if PHASE65_BENCHMARK
                     }
 #endif
-                    if (frame.NeedsDelimiter) Write(usb, EmptyPacket, 0, "Bild übertragen");
+                    if (frame.NeedsDelimiter) Write(usb, EmptyPacket, 0, L.SendImage);
 #if PHASE65_BENCHMARK
                     OverlayBenchmark.RecordUsb(calls + (frame.NeedsDelimiter ? 1 : 0), Stopwatch.GetTimestamp() - usbStart);
 #endif
@@ -254,33 +254,33 @@ internal static class Display
                 if (!candidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                     continue;
                 if (match != null)
-                    throw new IOException("Mehrere passende USB-Displays gefunden. Die Übertragung wurde nicht gestartet.");
+                    throw new IOException(L.MultipleCompatibleUSBDisplaysFoundTransmissionDid);
                 match = candidate;
             }
             if (match == null)
-                throw new Win32Exception(1167, "Kein Vision-MAX-Display mit passender WinUSB-Schnittstelle gefunden.");
+                throw new Win32Exception(1167, L.NoVisionMAXDisplayWithTheMatching);
             return match;
         }
-        throw new IOException("Die Windows-Gerätesuche für das LCD ist fehlgeschlagen.");
+        throw new IOException(L.WindowsCouldNotLocateTheLCD);
     }
 
     private static void VerifyEndpoints(IntPtr usb)
     {
         byte[] descriptor = new byte[18];
         uint length;
-        Check(WinUsb_GetDescriptor(usb, 1, 0, 0, descriptor, (uint)descriptor.Length, out length), "USB-Gerätekennung lesen");
+        Check(WinUsb_GetDescriptor(usb, 1, 0, 0, descriptor, (uint)descriptor.Length, out length), L.ReadUSBDeviceID);
         if (length != 18 || BitConverter.ToUInt16(descriptor, 8) != 0x87AD ||
             BitConverter.ToUInt16(descriptor, 10) != 0x70DB || BitConverter.ToUInt16(descriptor, 12) != 0x0407)
-            throw new InvalidDataException("USB-Kennung oder Revision stimmt nicht mit dem Zielgerät überein.");
+            throw new InvalidDataException(L.TheUSBDeviceIDOrRevisionDoes);
 
         byte[] settings = new byte[9];
-        Check(WinUsb_QueryInterfaceSettings(usb, 0, settings), "USB-Schnittstelle abfragen");
+        Check(WinUsb_QueryInterfaceSettings(usb, 0, settings), L.QueryUSBInterface);
         bool foundIn = false;
         bool foundOut = false;
         for (byte index = 0; index < settings[4]; index++)
         {
             PipeInfo pipe;
-            Check(WinUsb_QueryPipe(usb, 0, index, out pipe), "USB-Endpunkt abfragen");
+            Check(WinUsb_QueryPipe(usb, 0, index, out pipe), L.QueryUSBEndpoint);
             if (pipe.Type == 2)
             {
                 foundIn |= pipe.Id == BulkIn;
@@ -288,7 +288,7 @@ internal static class Display
             }
         }
         if (settings[5] != 0xFF || !foundIn || !foundOut)
-            throw new InvalidDataException("Unerwartete USB-Schnittstelle am Zielgerät.");
+            throw new InvalidDataException(L.UnexpectedUSBInterfaceOnTheTargetDevice);
     }
 
     private static void Handshake(IntPtr usb)
@@ -296,13 +296,13 @@ internal static class Display
         byte[] query = new byte[HeaderSize];
         Put(query, 0, Magic);
         Put(query, 56, 1);
-        Write(usb, query, "Display abfragen");
+        Write(usb, query, L.QueryDisplay);
         byte[] reply = new byte[1024];
         uint count;
-        Check(WinUsb_ReadPipe(usb, BulkIn, reply, (uint)reply.Length, out count, IntPtr.Zero), "LCD-Antwort lesen");
+        Check(WinUsb_ReadPipe(usb, BulkIn, reply, (uint)reply.Length, out count, IntPtr.Zero), L.ReadLCDResponse);
         if (count < 41 || BitConverter.ToInt32(reply, 0) != Magic ||
             Encoding.ASCII.GetString(reply, 4, 8) != "SSCRM-V1" || reply[24] != 11 || reply[36] != 5)
-            throw new InvalidDataException("Unerwartete LCD-Antwort (PM " + reply[24] + ", SUB " + reply[36] + ").");
+            throw new InvalidDataException(L.UnexpectedLCDResponsePM + reply[24] + ", SUB " + reply[36] + ").");
     }
 
     internal static byte[][] BuildFrame(byte[] jpeg)
@@ -322,7 +322,7 @@ internal static class Display
             long copying = measure && frame.Virtual != null ? Stopwatch.GetTimestamp() : 0;
             byte[] block = assembler.Block(frame, i, ref reader);
             if (copying != 0) ticks += Stopwatch.GetTimestamp() - copying;
-            Write(usb, block, frame.BlockLength(i), "Bild übertragen");
+            Write(usb, block, frame.BlockLength(i), L.SendImage);
         }
         return ticks;
     }
@@ -382,8 +382,8 @@ internal static class Display
             {
                 int chunk = Math.Min(blockSize, length - offset);
                 uint written;
-                Check(WritePointer(usb, BulkOut, (IntPtr)(pointer + offset), (uint)chunk, out written, IntPtr.Zero), "Bild übertragen");
-                if (written != chunk) throw new IOException("Unvollständiger USB-Schreibvorgang.");
+                Check(WritePointer(usb, BulkOut, (IntPtr)(pointer + offset), (uint)chunk, out written, IntPtr.Zero), L.SendImage);
+                if (written != chunk) throw new IOException(L.IncompleteUSBWrite);
                 calls++;
             }
         return calls;
@@ -477,7 +477,7 @@ internal static class Display
         uint written;
         Check(WinUsb_WritePipe(usb, BulkOut, bytes, (uint)length, out written, IntPtr.Zero), action);
         if (written != length)
-            throw new IOException(action + " fehlgeschlagen: unvollständiger USB-Transfer.");
+            throw new IOException(action + L.FailedIncompleteUSBTransfer);
     }
 
     private static void Check(bool success, string action)
@@ -485,7 +485,7 @@ internal static class Display
         if (success)
             return;
         int code = Marshal.GetLastWin32Error();
-        throw new Win32Exception(code, action + " fehlgeschlagen (Windows-Fehler " + code + ").");
+        throw new Win32Exception(code, action + L.FailedWindowsError + code + ").");
     }
 
     [StructLayout(LayoutKind.Sequential)]

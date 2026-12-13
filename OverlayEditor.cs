@@ -27,10 +27,10 @@ internal sealed partial class MiniWindow
         }
     }
 
-    private readonly CheckBox editChoice=new CheckBox {Text="&Auf der Vorschau bearbeiten",AutoSize=true,Checked=true};
-    private readonly CheckBox snapChoice=new CheckBox {Text="Einrasten",AutoSize=true,Checked=true};
-    private readonly CheckBox gridChoice=new CheckBox {Text="Raster",AutoSize=true};
-    private readonly NumericUpDown gridSize=new ThemeNumber {Minimum=4,Maximum=160,Value=24,Width=57,AccessibleName="Rasterabstand in LCD-Pixeln",Enabled=false};
+    private readonly CheckBox editChoice=new CheckBox {Text=L.EditOnPreview,AutoSize=true,Checked=true};
+    private readonly CheckBox snapChoice=new CheckBox {Text=L.Snap,AutoSize=true,Checked=true};
+    private readonly CheckBox gridChoice=new CheckBox {Text=L.Grid,AutoSize=true};
+    private readonly NumericUpDown gridSize=new ThemeNumber {Minimum=4,Maximum=160,Value=24,Width=57,AccessibleName=L.GridSpacingInLCDPixels,Enabled=false};
     private readonly Label draftStatus=TextLine("");
     private Button discardOverlayButton;
     private readonly ContextMenuStrip elementKinds=new ContextMenuStrip();
@@ -103,20 +103,20 @@ internal sealed partial class MiniWindow
             });
         }
 
-        var title = TextLine("Elemente");
+        var title = TextLine(L.Elements);
         title.Font = sectionFont;
         title.Location = new Point(1,9);
-        addOverlay = (SettingsButton)ActionButton("+  Hinzufügen",AddElement);
+        addOverlay = (SettingsButton)ActionButton(L.Add,AddElement);
         addOverlay.Primary = true;
         var header = new Panel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(0,0,0,8) };
         addOverlay.Dock = DockStyle.Right;
         header.Controls.Add(addOverlay);
         header.Controls.Add(title);
 
-        var actions = Row(SymbolButton("▣","Duplizieren",DuplicateElement), SymbolButton("↑","Nach oben",()=>MoveList(-1)),
-            SymbolButton("↓","Nach unten",()=>MoveList(1)), SymbolButton("×","Entfernen",RemoveElement));
+        var actions = Row(SymbolButton("▣",L.Duplicate,DuplicateElement), SymbolButton("↑",L.MoveUp,()=>MoveList(-1)),
+            SymbolButton("↓",L.MoveDown,()=>MoveList(1)), SymbolButton("×",L.Remove,RemoveElement));
         actions.Dock = DockStyle.Right;
-        var orderNote = TextLine("Vordergrund unten");
+        var orderNote = TextLine(L.ForegroundAtBottom);
         orderNote.Location = new Point(4,8);
         var actionsBar = new Panel { Dock = DockStyle.Bottom, Height = 40 };
         actionsBar.Controls.Add(actions);
@@ -125,12 +125,12 @@ internal sealed partial class MiniWindow
         listCard.Controls.Add(elements);
         listCard.Controls.Add(actionsBar);
         var heading = Stack(new Padding(0,0,0,4));
-        propertyTitle = TextLine("Eigenschaften");
+        propertyTitle = TextLine(L.Properties);
         propertyTitle.Font = nameFont;
         StackRow(heading, propertyTitle, true);
         BindWrap(heading,propertyTitle);
         propertyTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, WrapContents = false };
-        var categories = new[] { "Geometrie", "Inhalt", "Gestaltung", "Effekte" };
+        var categories = new[] { L.Geometry, L.Content, L.Style, L.Effects };
         categoryButtons = new SettingsButton[categories.Length];
         for(int i=0;i<categories.Length;i++)
         {
@@ -146,7 +146,7 @@ internal sealed partial class MiniWindow
         propertyCard.Controls.Add(heading);
         editorSplit = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal,
             SplitterWidth = 9, Panel1MinSize = 0, Panel2MinSize = 0, TabStop = true,
-            AccessibleName = "Höhe von Elementliste und Eigenschaften" };
+            AccessibleName = L.ElementListAndPropertiesHeight };
         editorSplit.Panel1.Controls.Add(listCard);
         editorSplit.Panel2.Controls.Add(propertyCard);
         editorSplit.SizeChanged += (s,e) => ArrangeEditorSplit();
@@ -158,19 +158,19 @@ internal sealed partial class MiniWindow
 
         var footer = Stack(new Padding(0,9,0,0));
         footer.Dock = DockStyle.Bottom;
-        var footerOptions = Row(editChoice,ActionButton("Standardlayout",ResetTheme),ActionButton("Alle entfernen",RemoveAll));
+        var footerOptions = Row(editChoice,ActionButton(L.DefaultLayout,ResetTheme),ActionButton(L.RemoveAll,RemoveAll));
         footerOptions.WrapContents = true;
         editChoice.Margin = new Padding(0,7,14,5);
-        var apply = (SettingsButton)ActionButton("Übernehmen",CommitEditor);
+        var apply = (SettingsButton)ActionButton(L.Apply,CommitEditor);
         apply.Primary = true;
         apply.MinimumSize = new Size(112,33);
         apply.Anchor = AnchorStyles.Right | AnchorStyles.Top;
         apply.Margin = new Padding(10,0,0,0);
-        discardOverlayButton=ActionButton("Verwerfen",DiscardOverlayDraft);
+        discardOverlayButton=ActionButton(L.Discard,DiscardOverlayDraft);
         discardOverlayButton.Visible=false;
         discardOverlayButton.Margin=new Padding(8,0,0,0);
         discardOverlayButton.Anchor=AnchorStyles.Top|AnchorStyles.Right;
-        editorProfileSave=ActionButton("Profil speichern",()=>SaveActiveProfile());
+        editorProfileSave=ActionButton(L.SaveProfile,()=>SaveActiveProfile());
         editorProfileSave.Enabled=false;
         editorProfileSave.Anchor=AnchorStyles.Top|AnchorStyles.Right;
         editorProfileSave.Margin=new Padding(8,0,0,0);
@@ -196,7 +196,7 @@ internal sealed partial class MiniWindow
         StackRow(footer,footerOptions,true);
         var guideOptions=Row(snapChoice,gridChoice,gridSize,TextLine("px"));
         guideOptions.WrapContents=true;
-        detailsTip.SetToolTip(snapChoice,"Alt setzt das Einrasten während des Ziehens aus.");
+        detailsTip.SetToolTip(snapChoice,L.HoldAltWhileDraggingToBypassSnapping);
         gridChoice.CheckedChanged+=(s,e)=>{gridSize.Enabled=gridChoice.Checked;previewSurface.Invalidate();};
         gridSize.ValueChanged+=(s,e)=>previewSurface.Invalidate();
         StackRow(footer,guideOptions,true);
@@ -375,7 +375,7 @@ internal sealed partial class MiniWindow
     private void AddElement()
     {
         if(draft==null)return;
-        if(draft.Count==ThemeDesign.MaxElements){draftStatus.Text="Maximal 32 Elemente.";return;}
+        if(draft.Count==ThemeDesign.MaxElements){draftStatus.Text=L.UpToElements;return;}
         elementKinds.Show(addOverlay,new Point(0,addOverlay.Height));
     }
 
@@ -393,7 +393,7 @@ internal sealed partial class MiniWindow
 
     private bool ChooseAsset(ThemeElement item)
     {
-        using(var dialog=new OpenFileDialog {Filter="Grafiken (PNG, JPEG)|*.png;*.jpg;*.jpeg",Title="Overlay-Grafik öffnen"})
+        using(var dialog=new OpenFileDialog {Filter=L.GraphicsPNGJPEGPngJpgJpeg,Title=L.OpenOverlayGraphic})
         {
             if(dialog.ShowDialog(this)!=DialogResult.OK || draft==null)return false;
             try
@@ -406,7 +406,7 @@ internal sealed partial class MiniWindow
                 item.Width=asset.Width;item.Height=asset.Height;
                 return true;
             }
-            catch(Exception error){draftStatus.Text="Grafik konnte nicht übernommen werden. "+error.Message;return false;}
+            catch(Exception error){draftStatus.Text=L.CouldNotApplyTheGraphic+error.Message;return false;}
         }
     }
 
@@ -414,10 +414,10 @@ internal sealed partial class MiniWindow
     {
         var current=SelectedElement;
         if(current==null)return;
-        if(draft.Count==ThemeDesign.MaxElements){draftStatus.Text="Maximal 32 Elemente.";return;}
+        if(draft.Count==ThemeDesign.MaxElements){draftStatus.Text=L.UpToElements;return;}
         var copy=current.Copy();
         copy.Id=Guid.NewGuid();
-        copy.Name=(current.Name.Length>56?current.Name.Substring(0,56):current.Name)+" (Kopie)";
+        copy.Name=(current.Name.Length>56?current.Name.Substring(0,56):current.Name)+L.Copy;
         int index=SelectedIndex+1;
         draft.Insert(index,copy);
         ChangedDraft();RefreshRows(index);
@@ -433,8 +433,7 @@ internal sealed partial class MiniWindow
     private void RemoveAll()
     {
         if(draft==null || draft.Count==0)return;
-        if(MessageBox.Show(this,"Alle Overlay-Elemente aus dem Entwurf entfernen?","Overlays",
-            MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+        if(AskProfileAction(L.Elements,L.RemoveAllOverlayElementsFromTheDraft,L.RemoveAll,null)!=DialogResult.Yes)return;
         draft.Clear();ChangedDraft();RefreshRows(0);
     }
     private void MoveList(int direction)
@@ -457,7 +456,7 @@ internal sealed partial class MiniWindow
         draft=standard.Elements.Select(e=>e.Copy()).ToList();
         ChangedDraft();
         resetToStandard=true;draftScene=standard;
-        draftStatus.Text=HasProfileDraft()?"Nicht übernommene Änderungen":"";
+        draftStatus.Text=HasProfileDraft()?L.UnappliedChanges:"";
         RefreshOverlayDraftActions();
         RefreshRows(0);
     }
@@ -466,7 +465,7 @@ internal sealed partial class MiniWindow
     {
         geometryDraft=true;draftScene=null;editError=false;resetToStandard=false;
         bool modified=gestureTarget!=null || HasProfileDraft();
-        draftStatus.Text=modified?"Nicht übernommene Änderungen":"";
+        draftStatus.Text=modified?L.UnappliedChanges:"";
         RefreshOverlayDraftActions();
         previewSurface.Invalidate();
     }
@@ -514,9 +513,9 @@ internal sealed partial class MiniWindow
             ClearProperties();
             positionX=positionY=extentWidth=extentHeight=null;
             var e=SelectedElement;
-            propertyTitle.Text=e==null?"Eigenschaften":e.Name;
+            propertyTitle.Text=e==null?L.Properties:e.Name;
             propertyTabs.Visible=e!=null;
-            if(e==null) { AddProperty("",TextLine("Ein Element hinzufügen oder auswählen.")); return; }
+            if(e==null) { AddProperty("",TextLine(L.AddOrSelectAnElement)); return; }
             bool[] available={true,true,e.Kind!=ElementKind.Line,e.Kind!=ElementKind.Image};
             if(!available[selectedProperty]) selectedProperty=1;
             for(int i=0;i<categoryButtons.Length;i++)
@@ -542,41 +541,41 @@ internal sealed partial class MiniWindow
 
     private void GeometryProperties(ThemeElement e)
     {
-        positionX=NumberField("Position X",e.X,ThemeDesign.MinCoordinate,ThemeDesign.MaxCoordinate,value=>e.X=value);
-        positionY=NumberField("Position Y",e.Y,ThemeDesign.MinCoordinate,ThemeDesign.MaxCoordinate,value=>e.Y=value);
+        positionX=NumberField(L.PositionX,e.X,ThemeDesign.MinCoordinate,ThemeDesign.MaxCoordinate,value=>e.X=value);
+        positionY=NumberField(L.PositionY,e.Y,ThemeDesign.MinCoordinate,ThemeDesign.MaxCoordinate,value=>e.Y=value);
         positionX.Enabled=positionY.Enabled=!e.Locked;
-        AddProperty("Position · X / Y",Row(positionX,positionY));
+        AddProperty(L.PositionXY,Row(positionX,positionY));
         if(e.IsText)
         {
-            extentWidth=Number("Schriftgröße (px)",e.Size,8,112,v=>e.Size=v);
+            extentWidth=Number(L.FontSizePx,e.Size,8,112,v=>e.Size=v);
             extentWidth.Enabled=!e.Locked;
         }
         else
         {
-            extentWidth=NumberField("Breite",e.Width,1,ThemeDesign.MaxExtent,v=>ResizeElement(e,v,null));
-            extentHeight=NumberField("Höhe",e.Height,1,ThemeDesign.MaxExtent,v=>ResizeElement(e,null,v));
+            extentWidth=NumberField(L.Width,e.Width,1,ThemeDesign.MaxExtent,v=>ResizeElement(e,v,null));
+            extentHeight=NumberField(L.Height,e.Height,1,ThemeDesign.MaxExtent,v=>ResizeElement(e,null,v));
             extentWidth.Enabled=extentHeight.Enabled=!e.Locked;
-            AddProperty("Größe · B / H",Row(extentWidth,extentHeight));
+            AddProperty(L.SizeWH,Row(extentWidth,extentHeight));
         }
-        Number("Drehung °",e.Angle,-180,180,value=>e.Angle=value).Enabled=!e.Locked;
-        if(e.IsText) EditChoice("Ausrichtung",new[]{"Links","Zentriert","Rechts"},e.Align,v=>e.Align=v);
-        if(!e.IsText) Check("Seitenverhältnis halten",e.Aspect,v=>e.Aspect=v);
+        Number(L.Rotation,e.Angle,-180,180,value=>e.Angle=value).Enabled=!e.Locked;
+        if(e.IsText) EditChoice(L.Alignment,new[]{L.Left,L.Centered,L.Right},e.Align,v=>e.Align=v);
+        if(!e.IsText) Check(L.LockAspectRatio,e.Aspect,v=>e.Aspect=v);
     }
 
     private void ContentProperties(ThemeElement e)
     {
-        EditText("Name",e.Name,64,value=> { e.Name=value; propertyTitle.Text=value; elements.Invalidate(); });
+        EditText(L.Name,e.Name,64,value=> { e.Name=value; propertyTitle.Text=value; elements.Invalidate(); });
         switch(e.Kind)
         {
             case ElementKind.Text: EditText("Text",e.Text,160,v=>e.Text=v); break;
             case ElementKind.Clock:
-                EditChoice("Uhrzeitformat",new[]{
-                    "09:05 · 24 Stunden, mit führender Null",
-                    "9:05 · 24 Stunden, ohne führende Null",
-                    "09:05:07 · 24 Stunden, mit Sekunden und führender Null",
-                    "9:05:07 · 24 Stunden, mit Sekunden, ohne führende Null",
-                    "9:05 PM · 12 Stunden (AM/PM), ohne führende Null",
-                    "09:05 PM · 12 Stunden (AM/PM), mit führender Null"
+                EditChoice(L.TimeFormat,new[]{
+                    L.HourLeadingZero,
+                    L.HourNoLeadingZero,
+                    L.HourWithSecondsLeadingZero,
+                    L.HourWithSecondsNoLeadingZero,
+                    L.PMHourAMPMNoLeadingZero,
+                    L.PMHourAMPMLeadingZero
                 },e.Format,v=>e.Format=v);
                 break;
             case ElementKind.Date:
@@ -584,33 +583,33 @@ internal sealed partial class MiniWindow
                 var sample=e.Copy();
                 DateTime now=DateTime.Now;
                 for(int i=0;i<labels.Length;i++) { sample.Format=i; labels[i]=ThemeDesign.TimeText(sample,now); }
-                EditChoice("Format",labels,e.Format,v=>e.Format=v);
+                EditChoice(L.Format,labels,e.Format,v=>e.Format=v);
                 break;
             case ElementKind.Sensor:
                 EditSensorSource(e);
-                EditText("Beschriftung",e.Text,160,v=>e.Text=v);
-                EditText("Präfix",e.Prefix,24,v=>e.Prefix=v);
-                EditText("Suffix",e.Suffix,24,v=>e.Suffix=v);
-                EditText("Platzhalter",e.Missing,24,v=>e.Missing=v);
-                Check("Einheit anzeigen",e.Unit,v=>e.Unit=v);
-                var placement=ChoiceField("Symbolposition",new[]{"Präfix · vor dem Sensor-Text","Suffix · nach dem Sensor-Text"},
+                EditText(L.Label,e.Text,160,v=>e.Text=v);
+                EditText(L.Prefix,e.Prefix,24,v=>e.Prefix=v);
+                EditText(L.Suffix,e.Suffix,24,v=>e.Suffix=v);
+                EditText(L.Placeholder,e.Missing,24,v=>e.Missing=v);
+                Check(L.ShowUnit,e.Unit,v=>e.Unit=v);
+                var placement=ChoiceField(L.IconPosition,new[]{L.PrefixBeforeSensorText,L.SuffixAfterSensorText},
                     e.IconRight?1:0,v=>e.IconRight=v==1);
                 placement.Enabled=e.Icon!=0;
-                EditChoice("Sensor-Symbol",ThemeDesign.Icons,e.Icon,v=>{e.Icon=v;placement.Enabled=v!=0;});
-                AddProperty("Symbolposition",placement);
+                EditChoice(L.SensorIcon,ThemeDesign.Icons,e.Icon,v=>{e.Icon=v;placement.Enabled=v!=0;});
+                AddProperty(L.IconPosition,placement);
                 break;
             case ElementKind.Icon:
-                EditChoice("Symbol",ThemeDesign.Icons.Skip(1).ToArray(),Math.Max(0,e.Icon-1),v=>e.Icon=v+1);
+                EditChoice(L.Icon,ThemeDesign.Icons.Skip(1).ToArray(),Math.Max(0,e.Icon-1),v=>e.Icon=v+1);
                 break;
             case ElementKind.Image:
-                AddProperty("Grafik",ActionButton("Datei ersetzen",()=>{if(ChooseAsset(e)){ChangedDraft();ShowProperties();}}));
+                AddProperty(L.Graphic,ActionButton(L.ReplaceFile,()=>{if(ChooseAsset(e)){ChangedDraft();ShowProperties();}}));
                 break;
         }
     }
 
     private void AppearanceProperties(ThemeElement e)
     {
-        Slider("Deckkraft %",Percent(e.Opacity),0,100,value=>e.Opacity=Alpha(value));
+        Slider(L.Opacity,Percent(e.Opacity),0,100,value=>e.Opacity=Alpha(value));
         if(e.IsText)
         {
             if(fontNames==null)
@@ -622,40 +621,40 @@ internal sealed partial class MiniWindow
                 fontNames=names.ToArray();
             }
             var families=fontNames.Contains(e.FontName)?fontNames:fontNames.Concat(new[]{e.FontName}).ToArray();
-            EditChoice("Schriftfamilie",families,Array.IndexOf(families,e.FontName),v=>e.FontName=families[v]);
-            EditChoice("Schriftschnitt",new[]{"Normal","Fett","Kursiv","Fett kursiv"},(e.Bold?1:0)|(e.Italic?2:0),
+            EditChoice(L.FontFamily,families,Array.IndexOf(families,e.FontName),v=>e.FontName=families[v]);
+            EditChoice(L.FontStyle,new[]{L.Regular,L.Bold,L.Italic,L.BoldItalic},(e.Bold?1:0)|(e.Italic?2:0),
                 v=>{e.Bold=(v&1)!=0;e.Italic=(v&2)!=0;});
-            EditColor("Textfarbe",e.Fill,v=>e.Fill=v);
+            EditColor(L.TextColor,e.Fill,v=>e.Fill=v);
             if(e.Kind==ElementKind.Sensor && e.Icon>0)
             {
-                Number("Symbolgröße",e.IconSize,8,112,v=>e.IconSize=v);
-                Number("Abstand",e.IconGap,0,40,v=>e.IconGap=v);
-                EditColor("Symbolfarbe",e.IconColor,v=>e.IconColor=v);
+                Number(L.IconSize,e.IconSize,8,112,v=>e.IconSize=v);
+                Number(L.Spacing,e.IconGap,0,40,v=>e.IconGap=v);
+                EditColor(L.IconColor,e.IconColor,v=>e.IconColor=v);
             }
         }
         else if(e.Kind==ElementKind.Icon)
-            EditColor("Symbolfarbe",e.Fill,v=>e.Fill=v);
+            EditColor(L.IconColor,e.Fill,v=>e.Fill=v);
         else if(e.Kind==ElementKind.Rectangle || e.Kind==ElementKind.Ellipse)
         {
-            EditColor("Füllfarbe",e.Fill,v=>e.Fill=v);
-            Slider("Füll-Deckkraft %",Percent(e.Fill.A),0,100,v=>e.Fill=Color.FromArgb(Alpha(v),e.Fill));
+            EditColor(L.FillColor,e.Fill,v=>e.Fill=v);
+            Slider(L.FillOpacity,Percent(e.Fill.A),0,100,v=>e.Fill=Color.FromArgb(Alpha(v),e.Fill));
         }
     }
 
     private void EffectProperties(ThemeElement e)
     {
-        if(e.Kind==ElementKind.Line) Slider("Deckkraft %",Percent(e.Opacity),0,100,value=>e.Opacity=Alpha(value));
+        if(e.Kind==ElementKind.Line) Slider(L.Opacity,Percent(e.Opacity),0,100,value=>e.Opacity=Alpha(value));
         OutlineFields(e);
         if(!e.SupportsShadow) return;
-        Check("Schatten",e.Shadow.A!=0,v=>{e.Shadow=Color.FromArgb(v?180:0,e.Shadow);ShowProperties();});
+        Check(L.Shadow,e.Shadow.A!=0,v=>{e.Shadow=Color.FromArgb(v?180:0,e.Shadow);ShowProperties();});
         if(e.Shadow.A==0) return;
-        EditColor("Schattenfarbe",e.Shadow,v=>e.Shadow=v);
-        Slider("Schatten-Deckkraft %",Percent(e.Shadow.A),0,100,v=>e.Shadow=Color.FromArgb(Alpha(v),e.Shadow));
-        var x=NumberField("Schatten X",e.ShadowX,-24,24,v=>e.ShadowX=(sbyte)v);
-        var y=NumberField("Schatten Y",e.ShadowY,-24,24,v=>e.ShadowY=(sbyte)v);
-        AddProperty("Schattenversatz · X / Y",Row(x,y));
-        Slider("Weichheit",e.Blur,0,8,v=>e.Blur=(byte)v);
-        Slider("Ausdehnung",e.Spread,0,6,v=>e.Spread=(byte)v);
+        EditColor(L.ShadowColor,e.Shadow,v=>e.Shadow=v);
+        Slider(L.ShadowOpacity,Percent(e.Shadow.A),0,100,v=>e.Shadow=Color.FromArgb(Alpha(v),e.Shadow));
+        var x=NumberField(L.ShadowX,e.ShadowX,-24,24,v=>e.ShadowX=(sbyte)v);
+        var y=NumberField(L.ShadowY,e.ShadowY,-24,24,v=>e.ShadowY=(sbyte)v);
+        AddProperty(L.ShadowOffsetXY,Row(x,y));
+        Slider(L.Softness,e.Blur,0,8,v=>e.Blur=(byte)v);
+        Slider(L.Extent,e.Spread,0,6,v=>e.Spread=(byte)v);
     }
 
     private void ResizeElement(ThemeElement e,int? w,int? h)
@@ -671,12 +670,12 @@ internal sealed partial class MiniWindow
     private void OutlineFields(ThemeElement e)
     {
         if(e.Kind!=ElementKind.Line)
-            Check("Kontur",e.Stroke>0,v=>
+            Check(L.Outline,e.Stroke>0,v=>
             {e.Stroke=v?2:0;if(v && e.Outline.A==0)e.Outline=Color.Black;ShowProperties();});
         if(e.Stroke==0 && e.Kind!=ElementKind.Line)return;
-        Slider("Konturstärke (px)",e.Stroke,0,24,v=>e.Stroke=v,true);
-        EditColor("Konturfarbe",e.Outline,v=>e.Outline=v);
-        Slider("Konturdeckkraft %",Percent(e.Outline.A),0,100,v=>e.Outline=Color.FromArgb(Alpha(v),e.Outline));
+        Slider(L.OutlineWidthPx,e.Stroke,0,24,v=>e.Stroke=v,true);
+        EditColor(L.OutlineColor,e.Outline,v=>e.Outline=v);
+        Slider(L.OutlineOpacity,Percent(e.Outline.A),0,100,v=>e.Outline=Color.FromArgb(Alpha(v),e.Outline));
     }
 
     private static int Clamp(int n,int lo,int hi){return Math.Max(lo,Math.Min(hi,n));}
@@ -754,9 +753,9 @@ internal sealed partial class MiniWindow
 
     private void EditSensorSource(ThemeElement element)
     {
-        var groups=new SettingsCombo {AccessibleName="Sensorgruppe",DropDownStyle=ComboBoxStyle.DropDownList,Width=235};
-        var box=new SettingsCombo {AccessibleName="Datenquelle",DropDownStyle=ComboBoxStyle.DropDownList,Width=235};
-        var advanced=new CheckBox {Text="Erweiterte Sensoren anzeigen",AutoSize=true,Checked=showAdvancedSensors};
+        var groups=new SettingsCombo {AccessibleName=L.SensorGroup,DropDownStyle=ComboBoxStyle.DropDownList,Width=235};
+        var box=new SettingsCombo {AccessibleName=L.DataSource,DropDownStyle=ComboBoxStyle.DropDownList,Width=235};
+        var advanced=new CheckBox {Text=L.ShowAdvancedSensors,AutoSize=true,Checked=showAdvancedSensors};
         var current=SensorCatalog.Choices.SelectMany(choices=>choices).First(choice=>choice.Id==element.Source);
         int currentGroup=Array.FindIndex(SensorCatalog.Choices,choices=>Array.IndexOf(choices,current)>=0);
         int group=currentGroup;
@@ -766,8 +765,8 @@ internal sealed partial class MiniWindow
         Func<SensorChoice,bool> offered=choice=>!choice.ExistingOnly && (showAdvancedSensors || !choice.Advanced) && available(choice);
         Action updateTip=()=>
         {
-            string tip=group==currentGroup?current.Details:"Aktive Quelle: "+SensorCatalog.Groups[currentGroup]+" · "+current.Name;
-            if(group==currentGroup && !available(current))tip+=" Derzeit nicht verfügbar.";
+            string tip=group==currentGroup?current.Details:L.ActiveSource+SensorCatalog.Groups[currentGroup]+" · "+current.Name;
+            if(group==currentGroup && !available(current))tip+=L.CurrentlyUnavailable;
             if(box.AccessibleDescription!=tip)
             {
                 detailsTip.SetToolTip(box,tip);
@@ -781,9 +780,9 @@ internal sealed partial class MiniWindow
             try
             {
                 var items=new List<object>();
-                if(group!=currentGroup)items.Add("Quelle wählen …");
+                if(group!=currentGroup)items.Add(L.ChooseSource);
                 else if(!offered(current))
-                    items.Add(current.Name+(available(current)?" · gespeichert":" · nicht verfügbar"));
+                    items.Add(current.Name+(available(current)?L.Saved:L.Unavailable));
                 foreach(var choice in SensorCatalog.Choices[group])
                     if(offered(choice))items.Add(choice);
                 box.SetChoices(items.ToArray(),group==currentGroup && offered(current)?items.IndexOf(current):0);
@@ -853,8 +852,8 @@ internal sealed partial class MiniWindow
             board=nextBoard; nvidia=nextNvidia; performance=nextPerformance;
             box.AfterClose(fillGroups);
         };
-        AddProperty("Sensorgruppe",groups);
-        AddProperty("Datenquelle",box);
+        AddProperty(L.SensorGroup,groups);
+        AddProperty(L.DataSource,box);
         AddProperty("",advanced);
         fillGroups();
         if(WindowsReading.Family(element.Source)!=0)EditWindowsTarget(element);
@@ -863,7 +862,7 @@ internal sealed partial class MiniWindow
     private void EditWindowsTarget(ThemeElement element)
     {
         int family=WindowsReading.Family(element.Source);
-        string label=family==WindowsReading.Volume?"Laufwerk":family==WindowsReading.Disk?"Datenträger":"Netzwerkadapter";
+        string label=family==WindowsReading.Volume?L.Drive:family==WindowsReading.Disk?L.Storage:L.NetworkAdapter;
         var box=new SettingsCombo {AccessibleName=label,DropDownStyle=ComboBoxStyle.DropDownList,Width=235};
         AddProperty(label,box);
         HardwareSampler.WindowsDevice[] choices=null;
@@ -875,7 +874,7 @@ internal sealed partial class MiniWindow
             updatingFields=true;
             try
             {
-                var items=new List<object>{"Auswählen …"};
+                var items=new List<object>{L.Choose};
                 int selected=0;
                 if(choices!=null)
                 {
@@ -888,7 +887,7 @@ internal sealed partial class MiniWindow
                 if(selected==0 && element.Target.Length!=0)
                 {
                     selected=items.Count;
-                    items.Add(choices==null?"Gespeicherte Auswahl":"Gespeichert · nicht verfügbar");
+                    items.Add(choices==null?L.SavedSelection:L.SavedUnavailable);
                 }
                 box.SetChoices(items.ToArray(),selected);
             }
@@ -954,7 +953,7 @@ internal sealed partial class MiniWindow
     {
         Color color=value;
         var hex=new TextBox {AccessibleName=label+" HEX",Text=Hex(color),Width=94,MaxLength=7,CharacterCasing=CharacterCasing.Upper};
-        var swatch=new SettingsButton {AccessibleName=label+" auswählen",Size=new Size(41,26),MinimumSize=new Size(41,26)};
+        var swatch=new SettingsButton {AccessibleName=label+L.Selection,Size=new Size(41,26),MinimumSize=new Size(41,26)};
         swatch.Paint+=(s,e)=>
         {
             using(var brush=new SolidBrush(Color.FromArgb(255,color)))e.Graphics.FillRectangle(brush,8,7,swatch.Width-16,swatch.Height-14);

@@ -37,7 +37,7 @@ internal sealed unsafe class TurboJpeg : IDisposable
         // Use the absolute path for the codec, and only System32 for its imports.
         module = LoadLibraryEx(path, IntPtr.Zero, 0x800);
         if (module == IntPtr.Zero)
-            throw new JpegPipelineException("TurboJPEG nicht verfügbar (Windows-Fehler " + Marshal.GetLastWin32Error() + ").");
+            throw new JpegPipelineException(L.TurboJPEGUnavailableWindowsError + Marshal.GetLastWin32Error() + ").");
         try
         {
             initialize = (Init)Bind("tj3InitVersion", typeof(Init));
@@ -50,7 +50,7 @@ internal sealed unsafe class TurboJpeg : IDisposable
             compress = (Compress)Bind("tj3Compress8", typeof(Compress));
             var capacity = (BufferSize)Bind("tj3JPEGBufSize", typeof(BufferSize));
             ulong bytes = capacity(Width, Height, Yuv420).ToUInt64();
-            if (bytes < 2 || bytes > 4 * 1024 * 1024) throw new JpegPipelineException("Ungültige JPEG-Puffergröße.");
+            if (bytes < 2 || bytes > 4 * 1024 * 1024) throw new JpegPipelineException(L.InvalidJPEGBufferSize);
             Jpeg = new byte[(int)bytes];
             Pixels = new byte[Width * Height * 3];
             full = NewContext(0);
@@ -72,7 +72,7 @@ internal sealed unsafe class TurboJpeg : IDisposable
     private Delegate Bind(string name, Type signature)
     {
         IntPtr address = GetProcAddress(module, name);
-        if (address == IntPtr.Zero) throw new JpegPipelineException("TurboJPEG-Export fehlt: " + name);
+        if (address == IntPtr.Zero) throw new JpegPipelineException(L.MissingTurboJPEGExport + name);
         return Marshal.GetDelegateForFunctionPointer(address, signature);
     }
 
@@ -111,7 +111,7 @@ internal sealed unsafe class TurboJpeg : IDisposable
             if(frame.Virtual.IsShared)
             {
                 int bytes=frame.Virtual.Length;
-                if(bytes>Jpeg.Length)throw new JpegPipelineException("JPEG-Eingabepuffer überschritten.");
+                if(bytes>Jpeg.Length)throw new JpegPipelineException(L.TheJPEGInputBufferWasExceeded);
                 var reader=new SegmentedJpeg.Reader(frame.Virtual);
                 reader.CopyTo(Jpeg,0,bytes);
                 DecodePixels(Jpeg,bytes,Pixels,Width,Height);
@@ -120,7 +120,7 @@ internal sealed unsafe class TurboJpeg : IDisposable
             return;
         }
         int length = frame.Bytes - 64;
-        if (length <= 0 || length > Jpeg.Length) throw new JpegPipelineException("JPEG-Eingabepuffer überschritten.");
+        if (length <= 0 || length > Jpeg.Length) throw new JpegPipelineException(L.TheJPEGInputBufferWasExceeded);
         int start = 0;
         for (int i = 0; i < frame.DataBlocks; i++)
         {
@@ -140,7 +140,7 @@ internal sealed unsafe class TurboJpeg : IDisposable
             UIntPtr bytes = (UIntPtr)length;
             if (readHeader(decoder, input, bytes) != 0) throw Error(decoder);
             if (get(decoder, JpegWidth) != width || get(decoder, JpegHeight) != height || get(decoder, Precision) != 8)
-                throw new JpegPipelineException("Unerwartete JPEG-Bildgröße oder Farbtiefe.");
+                throw new JpegPipelineException(L.UnexpectedJPEGImageDimensionsOrColorDepth);
             if (decompress(decoder, input, bytes, pixels, width * 3, Bgr) != 0) throw Error(decoder);
         }
     }
@@ -210,7 +210,7 @@ internal sealed unsafe class TurboJpeg : IDisposable
             if (compress(handle, source, width, pitch, height, format, ref output, ref length) != 0)
                 throw Error(handle);
             if (output != destination || length.ToUInt64() > (ulong)Jpeg.Length)
-                throw new JpegPipelineException("JPEG-Ausgabepuffer überschritten.");
+                throw new JpegPipelineException(L.TheJPEGOutputBufferWasExceeded);
             return (int)length.ToUInt64();
         }
     }
@@ -248,12 +248,12 @@ internal sealed unsafe class TurboJpeg : IDisposable
         {
             string path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"TRCC-Mini.Native",Library);
             module=LoadLibraryEx(path,IntPtr.Zero,0x800);
-            if(module==IntPtr.Zero) throw new JpegPipelineException("TurboJPEG-Vorschau ist nicht verfügbar.");
+            if(module==IntPtr.Zero) throw new JpegPipelineException(L.TurboJPEGPreviewIsUnavailable);
             try
             {
                 dispose=Bind<Destroy>("tj3Destroy");
                 context=Bind<Init>("tj3InitVersion")(1,ApiVersion);
-                if(context==IntPtr.Zero) throw new JpegPipelineException("TurboJPEG-Vorschau konnte nicht geöffnet werden.");
+                if(context==IntPtr.Zero) throw new JpegPipelineException(L.CouldNotOpenTheTurboJPEGPreview);
                 header=Bind<ReadHeader>("tj3DecompressHeader");
                 parameter=Bind<GetParameter>("tj3Get");
                 read=Bind<Decompress>("tj3Decompress8");
@@ -261,10 +261,10 @@ internal sealed unsafe class TurboJpeg : IDisposable
                 var setOption=Bind<Parameter>("tj3Set");
                 if(setOption(context,StopOnWarning,1)!=0 || setOption(context,ScanLimit,32)!=0 ||
                     setOption(context,MaxPixels,Width*Height)!=0)
-                    throw new JpegPipelineException("TurboJPEG-Vorschauoptionen werden nicht unterstützt.");
+                    throw new JpegPipelineException(L.TurboJPEGPreviewOptionsAreUnsupported);
                 int count;
                 var available=Bind<Scales>("tj3GetScalingFactors")(out count);
-                if(available==IntPtr.Zero || count<=0 || count>64) throw new JpegPipelineException("TurboJPEG-Skalierung fehlt.");
+                if(available==IntPtr.Zero || count<=0 || count>64) throw new JpegPipelineException(L.TurboJPEGScalingIsUnavailable);
                 factors=new Scale[count];
                 for(int i=0;i<count;i++) factors[i]=((Scale*)available)[i];
             }
@@ -274,7 +274,7 @@ internal sealed unsafe class TurboJpeg : IDisposable
         private T Bind<T>(string name) where T : class
         {
             IntPtr address=GetProcAddress(module,name);
-            if(address==IntPtr.Zero) throw new JpegPipelineException("TurboJPEG-Export fehlt: "+name);
+            if(address==IntPtr.Zero) throw new JpegPipelineException(L.MissingTurboJPEGExport+name);
             return (T)(object)Marshal.GetDelegateForFunctionPointer(address,typeof(T));
         }
 
@@ -296,7 +296,7 @@ internal sealed unsafe class TurboJpeg : IDisposable
                 if(header(context,input,size)!=0 || parameter(context,JpegWidth)!=Width ||
                     parameter(context,JpegHeight)!=Height || parameter(context,Precision)!=8 ||
                     select(context,factor)!=0 || read(context,input,size,pixels,stride,3)!=0)
-                    throw new JpegPipelineException("TurboJPEG konnte das Vorschau-JPEG nicht dekodieren.");
+                    throw new JpegPipelineException(L.TurboJPEGCouldNotDecodeThePreviewJPEG);
                 const System.Drawing.Imaging.PixelFormat format=System.Drawing.Imaging.PixelFormat.Format32bppRgb;
                 LcdPreview.EnsureBitmap(ref target,height,width,format);
                 var bits=target.LockBits(new System.Drawing.Rectangle(0,0,height,width),System.Drawing.Imaging.ImageLockMode.WriteOnly,format);

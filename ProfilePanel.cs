@@ -71,19 +71,19 @@ internal sealed partial class MiniWindow
         profilePanel=Stack(new Padding(20,16,20,13));
         profilePanel.Tag="card";
         profilePanel.Margin=new Padding(0,12,0,0);
-        var title=TextLine("Profile");
+        var title=TextLine(L.Profiles);
         title.Font=sectionFont;
         title.Margin=new Padding(0,0,0,8);
         profileCards=new FlowLayoutPanel{AutoScroll=true,WrapContents=true,Height=112,Margin=new Padding(0,1,0,9),
-            AccessibleName="Gespeicherte Profile"};
+            AccessibleName=L.SavedProfiles};
         profileCards.SizeChanged+=(s,e)=>SizeProfileCards();
-        profileSave=ActionButton("Speichern",()=>SaveActiveProfile());
-        profileNew=ActionButton("Neues Setup",SaveCurrentProfile);
-        profileActivate=ActionButton("Aktivieren",ActivateCurrentProfile);
-        profileMore=ActionButton("Mehr …",()=>profileMenu.Show(profileMore,new Point(0,profileMore.Height)));
-        profileMenu.Items.Add("Umbenennen",null,(s,e)=>ChangeSelectedProfile(false));
-        profileMenu.Items.Add("Duplizieren",null,(s,e)=>ChangeSelectedProfile(true));
-        profileMenu.Items.Add("Löschen",null,(s,e)=>DeleteSelectedProfile());
+        profileSave=ActionButton(L.Save,()=>SaveActiveProfile());
+        profileNew=ActionButton(L.NewSetup,SaveCurrentProfile);
+        profileActivate=ActionButton(L.Activate,ActivateCurrentProfile);
+        profileMore=ActionButton(L.More,()=>profileMenu.Show(profileMore,new Point(0,profileMore.Height)));
+        profileMenu.Items.Add(L.Rename,null,(s,e)=>ChangeSelectedProfile(false));
+        profileMenu.Items.Add(L.Duplicate,null,(s,e)=>ChangeSelectedProfile(true));
+        profileMenu.Items.Add(L.Delete,null,(s,e)=>DeleteSelectedProfile());
         var actions=Row(profileSave,profileNew,profileActivate,profileMore);
         actions.WrapContents=true;
         StackRow(profilePanel,title,true);
@@ -161,7 +161,7 @@ internal sealed partial class MiniWindow
                 }
                 finally {profileCards.ResumeLayout();}
             }
-            catch(Exception e) {profileNotice.Text="Profile konnten nicht geladen werden. "+e.Message;}
+            catch(Exception e) {profileNotice.Text=L.CouldNotLoadProfiles+e.Message;}
             finally {profilesLoaded=true;refreshingProfilePanel=false;}
         }
         UpdateProfileButtons();
@@ -199,7 +199,7 @@ internal sealed partial class MiniWindow
         Guid active=profileWork==null?Guid.Empty:profileWork.Id;
         profileMore.Enabled=idle && exists;
         bool selectedActive=active!=Guid.Empty && selectedProfile==active;
-        profileActivate.Text=selectedActive?"Erneut laden":"Aktivieren";
+        profileActivate.Text=selectedActive?L.Reload:L.Activate;
         profileActivate.Enabled=idle && exists && (!selectedActive || modified);
         foreach(ProfileCard card in profileCards.Controls)
             card.Highlight(card.Entry.Id==selectedProfile,card.Entry.Id==active,card.Entry.Id==active && modified);
@@ -233,7 +233,7 @@ internal sealed partial class MiniWindow
     private void SaveCurrentProfile()
     {
         if(preparation!=null || selectedMedia==null || selectedMedia.Frames==null)return;
-        string name=AskProfileName("Neues Setup","");
+        string name=AskProfileName(L.NewSetup,"");
         if(name!=null)SaveNamedProfile(name);
     }
 
@@ -255,7 +255,7 @@ internal sealed partial class MiniWindow
         {
             Guid active=profileWork.Id;
             var entry=profileStore.GetEntry(active);
-            if(AskProfileAction("Profil überschreiben", "Profil „"+entry.Name+"“ überschreiben?", "Überschreiben",null)!=DialogResult.Yes ||
+            if(AskProfileAction(L.OverwriteProfile,string.Format(L.ConfirmOverwriteProfile,entry.Name),L.Overwrite,null)!=DialogResult.Yes ||
                 !CanSaveProfile || profileWork.Id!=active)return;
             if(HasProfileDraft())
             {
@@ -294,7 +294,7 @@ internal sealed partial class MiniWindow
                 profileStore.ReleaseMedium(overwrite.Medium,saved.Medium);
             }
             else selectedProfile=state.Id;
-            profileNotice.Text="Profil gespeichert.";
+            profileNotice.Text=L.ProfileSaved;
             RefreshProfileCards();
             if(activateAfter!=null)await LoadProfileSelection(activateAfter,stop);
         },activateAfter!=null);
@@ -314,8 +314,7 @@ internal sealed partial class MiniWindow
             try
             {
                 var active=profileStore.GetEntry(profileWork.Id);
-                DialogResult answer=AskProfileAction("Profil wechseln","Änderungen an „"+active.Name+"“ vor dem Wechsel zu „"+
-                    entry.Name+"“ speichern?","Speichern","Verwerfen");
+                DialogResult answer=AskProfileAction(L.SwitchProfile,string.Format(L.ConfirmSwitchProfile,active.Name,entry.Name),L.Save,L.Discard);
                 if(answer==DialogResult.Yes){SaveActiveProfile(entry);return;}
                 if(answer!=DialogResult.No)return;
             }
@@ -327,13 +326,12 @@ internal sealed partial class MiniWindow
     private void ReloadActiveProfile(ProfileStore.Entry entry)
     {
         if(!profileDirty && !HasProfileDraft())return;
-        if(AskProfileAction("Profil erneut laden","Ungespeicherte Änderungen an „"+entry.Name+
-            "“ verwerfen und das Profil erneut laden?","Erneut laden",null)!=DialogResult.Yes ||
+        if(AskProfileAction(L.ReloadProfile,string.Format(L.ConfirmReloadProfile,entry.Name),L.Reload,null)!=DialogResult.Yes ||
             closing || !eligible || preparation!=null || profileWork==null || profileWork.Id!=entry.Id)return;
         if(!profileDirty)
         {
             DiscardOverlayDraft();
-            profileNotice.Text="Aktives Profil · "+entry.Name;
+            profileNotice.Text=L.ActiveProfile+entry.Name;
             return;
         }
         RunProfileOperation(stop=>LoadProfileSelection(entry,stop),true);
@@ -367,7 +365,7 @@ internal sealed partial class MiniWindow
         profileBaseline=ProfileStore.Fingerprint(state);
         preferences=state.Preferences;fps=state.Fps;imageBrightness=state.Brightness;
         selectedMedia=eligible && !closing?medium:medium.WithoutFrames(true);
-        selectionStatus="Medium aus Profil „"+entry.Name+"“ geladen.";
+        selectionStatus=L.MediaFromProfile+entry.Name+L.Loaded;
         overlayStatus="";
         ApplyPreferences();
         RestoreOverlayEditor();
@@ -378,7 +376,7 @@ internal sealed partial class MiniWindow
             if(SameOverlayRendering(previousPreferences,preferences))overlayControl.SetOptions(preferences.Overlay);
             else overlayControl.SetDesign(preferences.Design,preferences.Layout,preferences.Overlay);
         }
-        profileNotice.Text="Aktives Profil · "+entry.Name;
+        profileNotice.Text=L.ActiveProfile+entry.Name;
         if(previous!=state.Medium)profileStore.ReleaseMedium(previous,state.Medium);
     }
 
@@ -421,22 +419,22 @@ internal sealed partial class MiniWindow
     private async Task PerformProfileOperation(Func<CancellationToken,Task> operation,CancellationToken stop)
     {
         try{await operation(stop);}
-        catch(OperationCanceledException){profileNotice.Text="Vorgang abgebrochen.";}
-        catch(Exception e){ReportProfileError("Profilvorgang fehlgeschlagen. "+e.Message);}
+        catch(OperationCanceledException){profileNotice.Text=L.OperationCanceled;}
+        catch(Exception e){ReportProfileError(L.ProfileOperationFailed+e.Message);}
     }
 
     private void ChangeSelectedProfile(bool duplicate)
     {
         var entry=SelectedProfileEntry();
         if(entry==null || preparation!=null)return;
-        string initial=duplicate?(entry.Name.Length<=44?entry.Name:entry.Name.Substring(0,44))+" (Kopie)":entry.Name;
-        string name=AskProfileName(duplicate?"Profil duplizieren":"Profil umbenennen",initial);
+        string initial=duplicate?(entry.Name.Length<=44?entry.Name:entry.Name.Substring(0,44))+L.Copy:entry.Name;
+        string name=AskProfileName(duplicate?L.DuplicateProfile:L.RenameProfile,initial);
         if(name==null || closing || preparation!=null)return;
         try
         {
             if(duplicate)selectedProfile=profileStore.Duplicate(entry.Id,name).Id;
             else profileStore.Rename(entry.Id,name);
-            profileNotice.Text=duplicate?"Profil dupliziert.":"Profil umbenannt.";
+            profileNotice.Text=duplicate?L.ProfileDuplicated:L.ProfileRenamed;
             RefreshProfileCards();
         }
         catch(Exception e){profileNotice.Text=e.Message;}
@@ -446,8 +444,8 @@ internal sealed partial class MiniWindow
     {
         var entry=SelectedProfileEntry();
         if(entry==null || preparation!=null)return;
-        if(MessageBox.Show(this,"Profil „"+entry.Name+"“ löschen?","Profil löschen",MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes || closing || preparation!=null)return;
+        if(AskProfileAction(L.DeleteProfile,string.Format(L.ConfirmDeleteProfile,entry.Name),L.Delete,null)!=DialogResult.Yes ||
+            closing || preparation!=null)return;
         try
         {
             if(profileWork!=null && profileWork.Id==entry.Id)
@@ -457,7 +455,7 @@ internal sealed partial class MiniWindow
             }
             profileStore.Delete(entry,WorkingMedium);
             selectedProfile=Guid.Empty;
-            profileNotice.Text="Profil gelöscht.";
+            profileNotice.Text=L.ProfileDeleted;
             RefreshProfileCards();
         }
         catch(Exception e){profileNotice.Text=e.Message;}
@@ -469,11 +467,11 @@ internal sealed partial class MiniWindow
             FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,Font=Font,AutoScaleMode=AutoScaleMode.Font,
             Width=405,Height=157})
         {
-            var name=new TextBox{Text=initial,MaxLength=52,Dock=DockStyle.Top,AccessibleName="Profilname",TabIndex=0};
-            var save=new SettingsButton{Text="Speichern",AutoSize=true,DialogResult=DialogResult.OK,Enabled=initial.Trim().Length>0};
-            var cancel=new SettingsButton{Text="Abbrechen",AutoSize=true,DialogResult=DialogResult.Cancel};
+            var name=new TextBox{Text=initial,MaxLength=52,Dock=DockStyle.Top,AccessibleName=L.ProfileName,TabIndex=0};
+            var save=new SettingsButton{Text=L.Save,AutoSize=true,DialogResult=DialogResult.OK,Enabled=initial.Trim().Length>0};
+            var cancel=new SettingsButton{Text=L.Cancel,AutoSize=true,DialogResult=DialogResult.Cancel};
             var stack=Stack(new Padding(13,10,13,10));
-            StackRow(stack,TextLine("Profilname"),true);
+            StackRow(stack,TextLine(L.ProfileName),true);
             StackRow(stack,name,true);
             StackRow(stack,Row(save,cancel));
             dialog.Controls.Add(stack);
@@ -501,7 +499,7 @@ internal sealed partial class MiniWindow
             var label=TextLine(message,380);
             label.Margin=new Padding(0,0,0,12);
             var yes=new SettingsButton{Text=confirm,AutoSize=true,DialogResult=DialogResult.Yes};
-            var cancel=new SettingsButton{Text="Abbrechen",AutoSize=true,DialogResult=DialogResult.Cancel};
+            var cancel=new SettingsButton{Text=L.Cancel,AutoSize=true,DialogResult=DialogResult.Cancel};
             var actions=discard==null?Row(yes,cancel):Row(yes,
                 new SettingsButton{Text=discard,AutoSize=true,DialogResult=DialogResult.No},cancel);
             StackRow(stack,label,true);
@@ -535,7 +533,7 @@ internal sealed partial class MiniWindow
         {
             if(selected==select && active==isActive && dirty==modified)return;
             selected=select;active=isActive;dirty=modified;
-            AccessibleDescription=dirty?"Aktives Profil, ungespeicherte Änderungen":active?"Aktives Profil":"Profil";
+            AccessibleDescription=dirty?L.ActiveProfileUnsavedChanges:active?L.ActiveProfile37:L.Profile;
             Invalidate();
         }
 
@@ -576,7 +574,7 @@ internal sealed partial class MiniWindow
             Color text=SystemInformation.HighContrast && selected?SystemColors.HighlightText:ForeColor;
             TextRenderer.DrawText(graphics,dirty?"* "+Entry.Name:Entry.Name,Font,new Rectangle(body.X,body.Y,body.Width,textHeight),text,
                 TextFormatFlags.WordBreak|TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
-            if(active)TextRenderer.DrawText(graphics,"Aktiv",Font,new Rectangle(body.X,body.Bottom-Font.Height,body.Width,Font.Height),
+            if(active)TextRenderer.DrawText(graphics,L.Active,Font,new Rectangle(body.X,body.Bottom-Font.Height,body.Width,Font.Height),
                 text,TextFormatFlags.NoPrefix);
             if(selected || Focused)ControlPaint.DrawBorder(graphics,Rectangle.Inflate(ClientRectangle,-1,-1),accent,ButtonBorderStyle.Solid);
         }

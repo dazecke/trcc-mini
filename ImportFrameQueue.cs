@@ -103,7 +103,7 @@ internal sealed class ImportFrameQueue : IDisposable
         {
             ownsCodec=shared==null;
             codec=shared??CanonicalJpeg.Open();
-            if(codec==null)throw new JpegPipelineException("Der JPEG-Encoder für den Import fehlt.");
+            if(codec==null)throw new JpegPipelineException(L.TheJPEGEncoderForImportingMediaIs);
             Raster=new ImportRaster(useWic);
             Encode=()=>
             {
